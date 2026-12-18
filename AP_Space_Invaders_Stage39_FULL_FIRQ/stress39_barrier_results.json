@@ -1,0 +1,1010 @@
+[
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 0,
+    "crater": 0,
+    "cycles": 808
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 0,
+    "crater": 1,
+    "cycles": 808
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 0,
+    "crater": 2,
+    "cycles": 808
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 0,
+    "crater": 3,
+    "cycles": 808
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 1,
+    "crater": 0,
+    "cycles": 944
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 1,
+    "crater": 1,
+    "cycles": 944
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 1,
+    "crater": 2,
+    "cycles": 944
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 1,
+    "crater": 3,
+    "cycles": 944
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 2,
+    "crater": 0,
+    "cycles": 1080
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 2,
+    "crater": 1,
+    "cycles": 1080
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 2,
+    "crater": 2,
+    "cycles": 1080
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 2,
+    "crater": 3,
+    "cycles": 1080
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 3,
+    "crater": 0,
+    "cycles": 1024
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 3,
+    "crater": 1,
+    "cycles": 1024
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 3,
+    "crater": 2,
+    "cycles": 1024
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 3,
+    "crater": 3,
+    "cycles": 1024
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 4,
+    "crater": 0,
+    "cycles": 959
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 4,
+    "crater": 1,
+    "cycles": 959
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 4,
+    "crater": 2,
+    "cycles": 959
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 4,
+    "crater": 3,
+    "cycles": 959
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 5,
+    "crater": 0,
+    "cycles": 894
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 5,
+    "crater": 1,
+    "cycles": 894
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 5,
+    "crater": 2,
+    "cycles": 894
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 5,
+    "crater": 3,
+    "cycles": 894
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 6,
+    "crater": 0,
+    "cycles": 829
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 6,
+    "crater": 1,
+    "cycles": 829
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 6,
+    "crater": 2,
+    "cycles": 829
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 6,
+    "crater": 3,
+    "cycles": 829
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 7,
+    "crater": 0,
+    "cycles": 764
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 7,
+    "crater": 1,
+    "cycles": 764
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 7,
+    "crater": 2,
+    "cycles": 764
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 7,
+    "crater": 3,
+    "cycles": 764
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 8,
+    "crater": 0,
+    "cycles": 542
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 8,
+    "crater": 1,
+    "cycles": 542
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 8,
+    "crater": 2,
+    "cycles": 542
+  },
+  {
+    "build": "RAM",
+    "direction": 0,
+    "row": 8,
+    "crater": 3,
+    "cycles": 542
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 0,
+    "crater": 0,
+    "cycles": 755
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 0,
+    "crater": 1,
+    "cycles": 755
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 0,
+    "crater": 2,
+    "cycles": 755
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 0,
+    "crater": 3,
+    "cycles": 755
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 1,
+    "crater": 0,
+    "cycles": 822
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 1,
+    "crater": 1,
+    "cycles": 822
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 1,
+    "crater": 2,
+    "cycles": 822
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 1,
+    "crater": 3,
+    "cycles": 822
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 2,
+    "crater": 0,
+    "cycles": 889
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 2,
+    "crater": 1,
+    "cycles": 889
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 2,
+    "crater": 2,
+    "cycles": 889
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 2,
+    "crater": 3,
+    "cycles": 889
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 3,
+    "crater": 0,
+    "cycles": 956
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 3,
+    "crater": 1,
+    "cycles": 956
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 3,
+    "crater": 2,
+    "cycles": 956
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 3,
+    "crater": 3,
+    "cycles": 956
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 4,
+    "crater": 0,
+    "cycles": 1023
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 4,
+    "crater": 1,
+    "cycles": 1023
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 4,
+    "crater": 2,
+    "cycles": 1023
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 4,
+    "crater": 3,
+    "cycles": 1023
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 5,
+    "crater": 0,
+    "cycles": 1081
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 5,
+    "crater": 1,
+    "cycles": 1081
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 5,
+    "crater": 2,
+    "cycles": 1081
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 5,
+    "crater": 3,
+    "cycles": 1081
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 6,
+    "crater": 0,
+    "cycles": 950
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 6,
+    "crater": 1,
+    "cycles": 950
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 6,
+    "crater": 2,
+    "cycles": 950
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 6,
+    "crater": 3,
+    "cycles": 950
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 7,
+    "crater": 0,
+    "cycles": 819
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 7,
+    "crater": 1,
+    "cycles": 819
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 7,
+    "crater": 2,
+    "cycles": 819
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 7,
+    "crater": 3,
+    "cycles": 819
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 8,
+    "crater": 0,
+    "cycles": 555
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 8,
+    "crater": 1,
+    "cycles": 555
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 8,
+    "crater": 2,
+    "cycles": 555
+  },
+  {
+    "build": "RAM",
+    "direction": 1,
+    "row": 8,
+    "crater": 3,
+    "cycles": 555
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 0,
+    "crater": 0,
+    "cycles": 808
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 0,
+    "crater": 1,
+    "cycles": 808
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 0,
+    "crater": 2,
+    "cycles": 808
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 0,
+    "crater": 3,
+    "cycles": 808
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 1,
+    "crater": 0,
+    "cycles": 944
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 1,
+    "crater": 1,
+    "cycles": 944
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 1,
+    "crater": 2,
+    "cycles": 944
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 1,
+    "crater": 3,
+    "cycles": 944
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 2,
+    "crater": 0,
+    "cycles": 1080
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 2,
+    "crater": 1,
+    "cycles": 1080
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 2,
+    "crater": 2,
+    "cycles": 1080
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 2,
+    "crater": 3,
+    "cycles": 1080
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 3,
+    "crater": 0,
+    "cycles": 1024
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 3,
+    "crater": 1,
+    "cycles": 1024
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 3,
+    "crater": 2,
+    "cycles": 1024
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 3,
+    "crater": 3,
+    "cycles": 1024
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 4,
+    "crater": 0,
+    "cycles": 959
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 4,
+    "crater": 1,
+    "cycles": 959
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 4,
+    "crater": 2,
+    "cycles": 959
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 4,
+    "crater": 3,
+    "cycles": 959
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 5,
+    "crater": 0,
+    "cycles": 894
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 5,
+    "crater": 1,
+    "cycles": 894
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 5,
+    "crater": 2,
+    "cycles": 894
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 5,
+    "crater": 3,
+    "cycles": 894
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 6,
+    "crater": 0,
+    "cycles": 829
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 6,
+    "crater": 1,
+    "cycles": 829
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 6,
+    "crater": 2,
+    "cycles": 829
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 6,
+    "crater": 3,
+    "cycles": 829
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 7,
+    "crater": 0,
+    "cycles": 764
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 7,
+    "crater": 1,
+    "cycles": 764
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 7,
+    "crater": 2,
+    "cycles": 764
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 7,
+    "crater": 3,
+    "cycles": 764
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 8,
+    "crater": 0,
+    "cycles": 542
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 8,
+    "crater": 1,
+    "cycles": 542
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 8,
+    "crater": 2,
+    "cycles": 542
+  },
+  {
+    "build": "ROM",
+    "direction": 0,
+    "row": 8,
+    "crater": 3,
+    "cycles": 542
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 0,
+    "crater": 0,
+    "cycles": 755
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 0,
+    "crater": 1,
+    "cycles": 755
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 0,
+    "crater": 2,
+    "cycles": 755
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 0,
+    "crater": 3,
+    "cycles": 755
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 1,
+    "crater": 0,
+    "cycles": 822
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 1,
+    "crater": 1,
+    "cycles": 822
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 1,
+    "crater": 2,
+    "cycles": 822
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 1,
+    "crater": 3,
+    "cycles": 822
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 2,
+    "crater": 0,
+    "cycles": 889
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 2,
+    "crater": 1,
+    "cycles": 889
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 2,
+    "crater": 2,
+    "cycles": 889
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 2,
+    "crater": 3,
+    "cycles": 889
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 3,
+    "crater": 0,
+    "cycles": 956
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 3,
+    "crater": 1,
+    "cycles": 956
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 3,
+    "crater": 2,
+    "cycles": 956
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 3,
+    "crater": 3,
+    "cycles": 956
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 4,
+    "crater": 0,
+    "cycles": 1023
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 4,
+    "crater": 1,
+    "cycles": 1023
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 4,
+    "crater": 2,
+    "cycles": 1023
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 4,
+    "crater": 3,
+    "cycles": 1023
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 5,
+    "crater": 0,
+    "cycles": 1081
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 5,
+    "crater": 1,
+    "cycles": 1081
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 5,
+    "crater": 2,
+    "cycles": 1081
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 5,
+    "crater": 3,
+    "cycles": 1081
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 6,
+    "crater": 0,
+    "cycles": 950
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 6,
+    "crater": 1,
+    "cycles": 950
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 6,
+    "crater": 2,
+    "cycles": 950
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 6,
+    "crater": 3,
+    "cycles": 950
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 7,
+    "crater": 0,
+    "cycles": 819
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 7,
+    "crater": 1,
+    "cycles": 819
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 7,
+    "crater": 2,
+    "cycles": 819
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 7,
+    "crater": 3,
+    "cycles": 819
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 8,
+    "crater": 0,
+    "cycles": 555
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 8,
+    "crater": 1,
+    "cycles": 555
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 8,
+    "crater": 2,
+    "cycles": 555
+  },
+  {
+    "build": "ROM",
+    "direction": 1,
+    "row": 8,
+    "crater": 3,
+    "cycles": 555
+  }
+]

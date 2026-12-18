@@ -1,0 +1,1719 @@
+                      ; Space Invaders for the Aamber Pegasus - stage 34 (4K unexpanded Pegasus)
+                      ;
+                      ; Changes vs stage 33 (aimed at the stock 4K Pegasus: RAM is only $B000-$BDFF):
+                      ;   - All variables live in one page ($B0xx) and use direct-page addressing
+                      ;     (SETDP $B0, DP set at START): each variable access is 1 byte shorter.
+                      ;   - Entry point is still $B000 (a JMP at the very start).
+                      ;   - Barriers no longer keep a shadow copy in RAM: erosion reads and writes the
+                      ;     glyph rows straight from/to the PCG RAM.
+                      ;   - PCG table split into sprite and font tables (no mode byte, font rows 7).
+                      ;   - Short branches / BSR wherever the target is in range.
+                      ;   - Own stack at the top of RAM ($BDFF).
+                      ; A / S = move left / right      SPACE or M = fire
+                      ;
+                      ; Changes vs stage 32:
+                      ;   - Own stack at $AEFF instead of whatever the monitor left in S.
+                      ;   - ANIMATE_SHIP_EXPLOSION clears the cell right of the ship with a space
+                      ;     (it was storing the ship's column number as a character).
+                      ; Changes vs stage 31:
+                      ;   - Four destructible barriers (24x16 pixels each) that erode pixel by pixel.
+                      ;   - PCGDATA (read once at start-up) may spill past $BDFF into video RAM;
+                      ;     LOADPCG uses the LAST screen cell ($BFFF) as its scratch cell.
+                      ; Changes vs stage 30:
+                      ;   - Fixed right-to-left UFO motion (underflow bug).
+                      ;   - Smoothed UFO animation.
+                      ;   - Snappier player ship movement (PMOVEDELAY = 0) and slightly slower invader bullet (FBOMBDIV_MAX = 3).
+                      ;   - Faster player bullet (BDIV_MAX = 2).
+                      ;   - Updated player ship ($01..$05) and UFO ($60..$69) PCG graphics.
+                      
+B000                                  ORG $B000
+                      
+BE00                  SCREEN          EQU $BE00
+BFC0                  BOTTOMROW       EQU $BFC0
+0001                  SHIP_L0         EQU $01
+0002                  SHIP_R0         EQU $02
+0003                  SHIP_L1         EQU $03
+0004                  SHIP_M1         EQU $04
+0005                  SHIP_R1         EQU $05
+0006                  EXP_A_L         EQU $06
+0007                  EXP_A_R         EQU $07
+0008                  SHIP_EXP1_L     EQU $08
+0009                  SHIP_EXP1_R     EQU $09
+000A                  SHIP_EXP2_L     EQU $0A
+000B                  SHIP_EXP2_R     EQU $0B
+                      
+                      ; Aliens
+0010                  ALIEN0          EQU $10
+001C                  ALIENEND        EQU $1C
+                      
+001C                  BULLETCH        EQU $1C
+001F                  BULLETCH_HALF   EQU $1F
+001D                  BOMBCH          EQU $1D
+                      
+                      ; UFO Graphics (Safely at $60)
+0060                  UFO_L0          EQU $60
+0061                  UFO_R0          EQU $61
+0062                  UFO_L1          EQU $62
+0063                  UFO_M1          EQU $63
+0064                  UFO_R1          EQU $64
+0065                  UFO_F1_L0       EQU $65
+0066                  UFO_F1_R0       EQU $66
+0067                  UFO_F1_L1       EQU $67
+0068                  UFO_F1_M1       EQU $68
+0069                  UFO_F1_R1       EQU $69
+                      
+                      ; Barriers: each barrier cell has its own glyph (see BARRBASE); the glyph pixels
+                      ; are eroded in place in the PCG RAM.
+000B                  BARR_ROW        EQU 11             ; top screen row of the barriers (rows 11-12)
+                      
+0000                  PMOVEDELAY      EQU 0
+0002                  BDIV_MAX        EQU 2
+0003                  FBOMBDIV_MAX    EQU 3
+0002                  BOMBSTEP        EQU 2
+0005                  EXP_DUR         EQU 5
+1500                  FRAMEDELAY      EQU $1500
+                      
+B000                                  SETDP $B0          ; variables live in page $B0, DP is set at START
+B000 7EB082                           JMP >START         ; entry point stays at $B000 (>: force extended)
+                      
+                      ;==========================================================
+                      ;----- Variables -----
+B003 0000             SAVEDS          FDB 0
+B005 0E               PCOL            FCB 14
+B006 00               PHALF           FCB 0
+B007 00               PMOVETMR        FCB 0
+B008 00               KEYS            FCB 0
+B009 4D               RND             FCB 77
+                      
+B00A 00               BULLET_ACTIVE   FCB 0
+B00B 00               BGLYPH          FCB 0
+B00C 03               BDIV            FCB 3
+B00D 00               BROW            FCB 0
+B00E 00               BCOL            FCB 0
+                      
+B00F 00               BOMB_ACTIVE     FCB 0
+B010 00               BOMBROW         FCB 0
+B011 00               BOMBCOL         FCB 0
+B012 05               BOMBTIMER       FCB 5
+B013 02               BOMBDIV         FCB 2
+                      
+B014 00               FBOMB_ACTIVE    FCB 0
+B015 00               FBOMBROW        FCB 0
+B016 00               FBOMBCOL        FCB 0
+B017 02               FBOMBDIV        FCB 2
+                      
+B018 00               EXP0_TMR        FCB 0
+B019 00               EXP0_ROW        FCB 0
+B01A 00               EXP0_COL        FCB 0
+B01B 00               EXP1_TMR        FCB 0
+B01C 00               EXP1_ROW        FCB 0
+B01D 00               EXP1_COL        FCB 0
+                      
+B01E 00               UFO_ACTIVE      FCB 0
+B01F 00               UFO_COL         FCB 0
+B020 00               UFO_HALF        FCB 0
+B021 00               UFO_FRAME       FCB 0
+B022 01               UFO_DIR         FCB 1
+B023 00               UFO_SPEED       FCB 0
+B024 FF               UFO_TIMER       FCB 255
+                      
+B025 03               ETOP            FCB 3
+B026 00               EFRAME          FCB 0
+B027 0000             GLYPHPTR        FDB 0
+B029 00               ELEFT           FCB 0
+B02A 01               EDIR            FCB 1
+B02B 0A               ETIMER          FCB 10
+B02C 00               ESPEEDV         FCB 0
+B02D 18               ENEMYCOUNT      FCB 24
+B02E 03               LIVES           FCB 3
+                      
+B02F 00               MINC            FCB 0
+B030 00               MAXC            FCB 0
+B031 00               TMPR            FCB 0
+B032 00               TMPC            FCB 0
+B033 00               TMPCH           FCB 0
+                      
+B034 00               BH_DIR          FCB 0
+B035 00               BH_ROW          FCB 0
+B036 00               BH_CNT          FCB 0
+B037 00               BD_CODE         FCB 0
+B038 00               BD_IDX          FCB 0
+B039 00               BD_T            FCB 0
+B03A 0000             BD_CELL         FDB 0
+                      
+B03C 30303030         SCORE           FCC "0000"
+B040                  ALIVE           RMB 24
+                      
+B058 53434F524520     SCORETXT        FCC "SCORE "
+B05E 00                               FCB 0
+B05F 4C4956455320     LIVESTXT        FCC "LIVES "
+B065 00                               FCB 0
+B066 47414D45204F5645 GOTEXT          FCC "GAME OVER"
+     52
+B06F 00                               FCB 0
+B070 504C415920414741 PLAYTEXT        FCC "PLAY AGAIN? (Y/N)"
+     494E3F2028592F4E
+     29
+B081 00                               FCB 0
+                      
+                      ;==========================================================
+B082                  START
+B082 86B0                             LDA #$B0
+B084 1F8B                             TFR A,DP           ; direct page = $B0 (the variables)
+B086 10CEBDFF                         LDS #$BDFF         ; own stack at the top of RAM
+B08A 10DF03                           STS SAVEDS         ; remembered so a restart is clean
+                      
+B08D 8600                             LDA #$00
+B08F B7E601                           STA $E601
+B092 B7E603                           STA $E603
+B095 86FF                             LDA #$FF
+B097 B7E600                           STA $E600
+B09A 860F                             LDA #$0F
+B09C B7E602                           STA $E602
+B09F 8604                             LDA #$04
+B0A1 B7E601                           STA $E601
+B0A4 B7E603                           STA $E603
+B0A7 8602                             LDA #$02
+B0A9 B7E602                           STA $E602
+                      
+B0AC BDB975                           JSR LOADPCG
+                      
+B0AF 8EBE00                           LDX #SCREEN
+B0B2 8620                             LDA #$20
+B0B4 A780             CLEARALL        STA ,X+
+B0B6 8CC000                           CMPX #$C000
+B0B9 26F9                             BNE CLEARALL
+                      
+B0BB                  INITGAME
+B0BB 10DE03                           LDS SAVEDS
+B0BE 8630                             LDA #$30
+B0C0 973C                             STA SCORE
+B0C2 973D                             STA SCORE+1
+B0C4 973E                             STA SCORE+2
+B0C6 973F                             STA SCORE+3
+B0C8 8603                             LDA #3
+B0CA 972E                             STA LIVES
+B0CC 0F2C                             CLR ESPEEDV
+B0CE 8D55                             BSR INITWAVE
+                      
+                      ;==========================================================
+B0D0                  MAIN
+B0D0 BDB278                           JSR READKEYS
+                      
+B0D3 9607                             LDA PMOVETMR
+B0D5 2704                             BEQ MCHKKEYS
+B0D7 0A07                             DEC PMOVETMR
+B0D9 201C                             BRA M2
+                      
+B0DB 9608             MCHKKEYS        LDA KEYS
+B0DD 8501                             BITA #1
+B0DF 2709                             BEQ M1
+B0E1 BDB300                           JSR MOVELEFT
+B0E4 8600                             LDA #PMOVEDELAY
+B0E6 9707                             STA PMOVETMR
+B0E8 200D                             BRA M2
+B0EA 9608             M1              LDA KEYS
+B0EC 8502                             BITA #2
+B0EE 2707                             BEQ M2
+B0F0 BDB316                           JSR MOVERIGHT
+B0F3 8600                             LDA #PMOVEDELAY
+B0F5 9707                             STA PMOVETMR
+B0F7 9608             M2              LDA KEYS
+B0F9 8504                             BITA #4
+B0FB 2703                             BEQ M3
+B0FD BDB33F                           JSR FIREBULLET
+                      
+B100 0A2B             M3              DEC ETIMER
+B102 2606                             BNE M4
+B104 BDB192                           JSR SETTIMER
+B107 BDB422                           JSR ENEMYSTEP
+                      
+B10A BDB36A           M4              JSR UPDATEBULLET
+B10D BDB5DC                           JSR UPDATEBOMB
+B110 BDB6F0                           JSR UPDATEFBOMB
+B113 BDB1FF                           JSR UPDATEEXPLOSIONS
+B116 BDB50A                           JSR UPDATEUFO
+                      
+B119 962D                             LDA ENEMYCOUNT
+B11B 2603                             BNE M5
+B11D BDB185                           JSR NEXTWAVE
+                      
+B120 BDB9CD           M5              JSR DELAY
+B123 20AB                             BRA MAIN
+                      
+                      ;==========================================================
+B125                  INITWAVE
+B125 8EBE20                           LDX #SCREEN+32
+B128 8620                             LDA #$20
+B12A A780             CLRLOOP         STA ,X+
+B12C 8CC000                           CMPX #$C000
+B12F 26F9                             BNE CLRLOOP
+                      
+B131 8EB040                           LDX #ALIVE
+B134 8601                             LDA #1
+B136 C618                             LDB #24
+B138 A780             SETALIVE        STA ,X+
+B13A 5A                               DECB
+B13B 26FB                             BNE SETALIVE
+                      
+B13D 8618                             LDA #24
+B13F 972D                             STA ENEMYCOUNT
+B141 0F29                             CLR ELEFT
+B143 0F26                             CLR EFRAME
+B145 8602                             LDA #2
+B147 9725                             STA ETOP
+B149 8601                             LDA #1
+B14B 972A                             STA EDIR
+B14D 8D43                             BSR SETTIMER
+                      
+B14F 0F0A                             CLR BULLET_ACTIVE
+B151 8602                             LDA #BDIV_MAX
+B153 970C                             STA BDIV
+B155 0F0F                             CLR BOMB_ACTIVE
+B157 0F14                             CLR FBOMB_ACTIVE
+B159 8603                             LDA #FBOMBDIV_MAX
+B15B 9717                             STA FBOMBDIV
+B15D 8D44                             BSR SETBOMBTIMER
+B15F 8602                             LDA #BOMBSTEP
+B161 9713                             STA BOMBDIV
+                      
+B163 8D54                             BSR CLEAREXPLOSIONS
+                      
+B165 860E                             LDA #14
+B167 9705                             STA PCOL
+B169 0F06                             CLR PHALF
+B16B 0F07                             CLR PMOVETMR
+B16D BDB2D6                           JSR DRAWPLAYER
+                      
+B170 0F1E                             CLR UFO_ACTIVE
+B172 86FF                             LDA #255
+B174 9724                             STA UFO_TIMER
+                      
+B176 BDB7A8                           JSR SHOWSCORE
+B179 BDB7C0                           JSR SHOWLIVES
+B17C BDB8E2                           JSR DRAWBARRIERS
+                      
+B17F 8601                             LDA #1
+B181 BDB4BD                           JSR DRAWE
+B184 39                               RTS
+                      
+B185                  NEXTWAVE
+B185 962C                             LDA ESPEEDV
+B187 8104                             CMPA #4
+B189 2401                             BHS NW1
+B18B 4C                               INCA
+B18C 972C             NW1             STA ESPEEDV
+B18E BDB125                           JSR INITWAVE
+B191 39                               RTS
+                      
+                      ;----- Frames until the next alien step -----
+B192                  SETTIMER
+B192 962D                             LDA ENEMYCOUNT
+B194 44                               LSRA
+B195 4C                               INCA
+B196 912C                             CMPA ESPEEDV
+B198 2204                             BHI ST1
+B19A 8601                             LDA #1
+B19C 2002                             BRA ST2
+B19E 902C             ST1             SUBA ESPEEDV
+B1A0 972B             ST2             STA ETIMER
+B1A2 39                               RTS
+                      
+                      ;----- Alien bomb firing interval -----
+B1A3                  SETBOMBTIMER
+B1A3 8605                             LDA #5
+B1A5 D62D                             LDB ENEMYCOUNT
+B1A7 54                               LSRB
+B1A8 54                               LSRB
+B1A9 54                               LSRB
+B1AA 3404                             PSHS B
+B1AC A0E0                             SUBA ,S+
+B1AE 902C                             SUBA ESPEEDV
+B1B0 8102                             CMPA #2
+B1B2 2402                             BHS SBT_OK
+B1B4 8602                             LDA #2
+B1B6 9712             SBT_OK          STA BOMBTIMER
+B1B8 39                               RTS
+                      
+                      ;==========================================================
+B1B9                  CLEAREXPLOSIONS
+B1B9 0F18                             CLR EXP0_TMR
+B1BB 0F1B                             CLR EXP1_TMR
+B1BD 39                               RTS
+                      
+B1BE                  SPAWN_ALIEN_EXP
+B1BE 3416                             PSHS A,B,X
+B1C0 D618                             LDB EXP0_TMR
+B1C2 271F                             BEQ SAE_SLOT0
+B1C4 D61B                             LDB EXP1_TMR
+B1C6 2634                             BNE SAE_DONE
+                      
+B1C8 971C                             STA EXP1_ROW
+B1CA A661                             LDA 1,S
+B1CC 971D                             STA EXP1_COL
+B1CE 8605                             LDA #EXP_DUR
+B1D0 971B                             STA EXP1_TMR
+B1D2 A6E4                             LDA ,S
+B1D4 D61D                             LDB EXP1_COL
+B1D6 BDB2C8                           JSR SCRADDR
+B1D9 8606                             LDA #EXP_A_L
+B1DB A784                             STA ,X
+B1DD 8607                             LDA #EXP_A_R
+B1DF A701                             STA 1,X
+B1E1 2019                             BRA SAE_DONE
+                      
+B1E3                  SAE_SLOT0
+B1E3 9719                             STA EXP0_ROW
+B1E5 A661                             LDA 1,S
+B1E7 971A                             STA EXP0_COL
+B1E9 8605                             LDA #EXP_DUR
+B1EB 9718                             STA EXP0_TMR
+B1ED A6E4                             LDA ,S
+B1EF D61A                             LDB EXP0_COL
+B1F1 BDB2C8                           JSR SCRADDR
+B1F4 8606                             LDA #EXP_A_L
+B1F6 A784                             STA ,X
+B1F8 8607                             LDA #EXP_A_R
+B1FA A701                             STA 1,X
+                      
+B1FC 3516             SAE_DONE        PULS A,B,X
+B1FE 39                               RTS
+                      
+B1FF                  UPDATEEXPLOSIONS
+B1FF 9618                             LDA EXP0_TMR
+B201 2712                             BEQ UE_CHK1
+B203 4A                               DECA
+B204 9718                             STA EXP0_TMR
+B206 260D                             BNE UE_CHK1
+B208 9619                             LDA EXP0_ROW
+B20A D61A                             LDB EXP0_COL
+B20C BDB2C8                           JSR SCRADDR
+B20F 8620                             LDA #$20
+B211 A784                             STA ,X
+B213 A701                             STA 1,X
+                      
+B215 961B             UE_CHK1         LDA EXP1_TMR
+B217 2712                             BEQ UE_DONE
+B219 4A                               DECA
+B21A 971B                             STA EXP1_TMR
+B21C 260D                             BNE UE_DONE
+B21E 961C                             LDA EXP1_ROW
+B220 D61D                             LDB EXP1_COL
+B222 BDB2C8                           JSR SCRADDR
+B225 8620                             LDA #$20
+B227 A784                             STA ,X
+B229 A701                             STA 1,X
+B22B 39               UE_DONE         RTS
+                      
+B22C                  ANIMATE_SHIP_EXPLOSION
+B22C 3416                             PSHS A,B,X
+B22E C603                             LDB #3
+B230 3404             ASE_LOOP        PSHS B
+                      
+B232 8EBFC0                           LDX #BOTTOMROW
+B235 D605                             LDB PCOL
+B237 3A                               ABX
+B238 8608                             LDA #SHIP_EXP1_L
+B23A A784                             STA ,X
+B23C 8609                             LDA #SHIP_EXP1_R
+B23E A701                             STA 1,X
+B240 BDB9CD                           JSR DELAY
+B243 BDB9CD                           JSR DELAY
+                      
+B246 8EBFC0                           LDX #BOTTOMROW
+B249 D605                             LDB PCOL
+B24B 3A                               ABX
+B24C 860A                             LDA #SHIP_EXP2_L
+B24E A784                             STA ,X
+B250 860B                             LDA #SHIP_EXP2_R
+B252 A701                             STA 1,X
+B254 BDB9CD                           JSR DELAY
+B257 BDB9CD                           JSR DELAY
+                      
+B25A 3504                             PULS B
+B25C 5A                               DECB
+B25D 26D1                             BNE ASE_LOOP
+                      
+B25F 8EBFC0                           LDX #BOTTOMROW
+B262 D605                             LDB PCOL
+B264 3A                               ABX
+B265 8620                             LDA #$20
+B267 A784                             STA ,X
+B269 A701                             STA 1,X
+B26B 9605                             LDA PCOL
+B26D 811E                             CMPA #30
+B26F 2404                             BHS ASE_END
+B271 8620                             LDA #$20           ; was STA 2,X with A = PCOL, which drew character number PCOL
+B273 A702                             STA 2,X
+                      
+B275 3516             ASE_END         PULS A,B,X
+B277 39                               RTS
+                      
+                      ;==========================================================
+B278                  READKEYS
+B278 5F                               CLRB
+B279 86BF                             LDA #$BF
+B27B B7E600                           STA $E600
+B27E 860A                             LDA #$0A
+B280 B7E602                           STA $E602
+B283 B6E602                           LDA $E602
+B286 8420                             ANDA #$20
+B288 2602                             BNE RK1
+B28A CA01                             ORB #1
+B28C 867F             RK1             LDA #$7F
+B28E B7E600                           STA $E600
+B291 860A                             LDA #$0A
+B293 B7E602                           STA $E602
+B296 B6E602                           LDA $E602
+B299 8420                             ANDA #$20
+B29B 2602                             BNE RK2
+B29D CA02                             ORB #2
+B29F 86BF             RK2             LDA #$BF
+B2A1 B7E600                           STA $E600
+B2A4 8602                             LDA #$02
+B2A6 B7E602                           STA $E602
+B2A9 B6E602                           LDA $E602
+B2AC 8410                             ANDA #$10
+B2AE 2602                             BNE RK3
+B2B0 CA04                             ORB #4
+B2B2 86DF             RK3             LDA #$DF
+B2B4 B7E600                           STA $E600
+B2B7 8602                             LDA #$02
+B2B9 B7E602                           STA $E602
+B2BC B6E602                           LDA $E602
+B2BF 8420                             ANDA #$20
+B2C1 2602                             BNE RK4
+B2C3 CA04                             ORB #4
+B2C5 D708             RK4             STB KEYS
+B2C7 39                               RTS
+                      
+                      ;==========================================================
+B2C8                  SCRADDR
+B2C8 3404                             PSHS B
+B2CA C620                             LDB #32
+B2CC 3D                               MUL
+B2CD C3BE00                           ADDD #SCREEN
+B2D0 1F01                             TFR D,X
+B2D2 3504                             PULS B
+B2D4 3A                               ABX
+B2D5 39                               RTS
+                      
+                      ;==========================================================
+B2D6                  DRAWPLAYER
+B2D6 8EBFC0                           LDX #BOTTOMROW
+B2D9 D605                             LDB PCOL
+B2DB 3A                               ABX
+B2DC 9606                             LDA PHALF
+B2DE 2613                             BNE DP_HALF
+B2E0 8601                             LDA #SHIP_L0
+B2E2 A784                             STA ,X
+B2E4 8602                             LDA #SHIP_R0
+B2E6 A701                             STA 1,X
+B2E8 9605                             LDA PCOL
+B2EA 811E                             CMPA #30
+B2EC 2404                             BHS DP_DONE
+B2EE 8620                             LDA #$20
+B2F0 A702                             STA 2,X
+B2F2 39               DP_DONE         RTS
+B2F3                  DP_HALF
+B2F3 8603                             LDA #SHIP_L1
+B2F5 A784                             STA ,X
+B2F7 8604                             LDA #SHIP_M1
+B2F9 A701                             STA 1,X
+B2FB 8605                             LDA #SHIP_R1
+B2FD A702                             STA 2,X
+B2FF 39                               RTS
+                      
+B300                  MOVELEFT
+B300 9606                             LDA PHALF
+B302 2705                             BEQ ML_FULLSTEP
+B304 0F06                             CLR PHALF
+B306 8DCE                             BSR DRAWPLAYER
+B308 39                               RTS
+B309                  ML_FULLSTEP
+B309 9605                             LDA PCOL
+B30B 2708                             BEQ MLDONE
+B30D 0A05                             DEC PCOL
+B30F 8601                             LDA #1
+B311 9706                             STA PHALF
+B313 8DC1                             BSR DRAWPLAYER
+B315 39               MLDONE          RTS
+                      
+B316                  MOVERIGHT
+B316 9606                             LDA PHALF
+B318 260D                             BNE MR_FULLSTEP
+B31A 9605                             LDA PCOL
+B31C 811D                             CMPA #29
+B31E 221E                             BHI MRDONE
+B320 8601                             LDA #1
+B322 9706                             STA PHALF
+B324 8DB0                             BSR DRAWPLAYER
+B326 39                               RTS
+B327                  MR_FULLSTEP
+B327 9605                             LDA PCOL
+B329 811D                             CMPA #29
+B32B 2411                             BHS MRDONE
+B32D 8EBFC0                           LDX #BOTTOMROW
+B330 D605                             LDB PCOL
+B332 3A                               ABX
+B333 8620                             LDA #$20
+B335 A784                             STA ,X
+B337 0C05                             INC PCOL
+B339 0F06                             CLR PHALF
+B33B BDB2D6                           JSR DRAWPLAYER
+B33E 39               MRDONE          RTS
+                      
+                      ;==========================================================
+                      ;----- Player bullet -----
+B33F                  FIREBULLET
+B33F 960A                             LDA BULLET_ACTIVE
+B341 2626                             BNE FBDONE
+                      
+B343 860D                             LDA #13
+B345 970D                             STA BROW
+                      
+B347 9605                             LDA PCOL
+B349 4C                               INCA
+B34A 970E                             STA BCOL
+                      
+B34C 861C                             LDA #BULLETCH
+B34E D606                             LDB PHALF
+B350 2702                             BEQ FB_GLYPH_DONE
+B352 861F                             LDA #BULLETCH_HALF
+B354                  FB_GLYPH_DONE
+B354 970B                             STA BGLYPH
+                      
+B356 8601                             LDA #1
+B358 970A                             STA BULLET_ACTIVE
+B35A 8602                             LDA #BDIV_MAX
+B35C 970C                             STA BDIV
+                      
+B35E 960D                             LDA BROW
+B360 D60E                             LDB BCOL
+B362 BDB2C8                           JSR SCRADDR
+B365 960B                             LDA BGLYPH
+B367 A784                             STA ,X
+B369 39               FBDONE          RTS
+                      
+B36A                  UPDATEBULLET
+B36A 960A                             LDA BULLET_ACTIVE
+B36C 2760                             BEQ UBDONE
+                      
+B36E 0A0C                             DEC BDIV
+B370 265C                             BNE UBDONE
+B372 8602                             LDA #BDIV_MAX
+B374 970C                             STA BDIV
+                      
+B376 960D                             LDA BROW
+B378 D60E                             LDB BCOL
+B37A BDB2C8                           JSR SCRADDR
+B37D A684                             LDA ,X
+                      
+                                      ; Check for UFO hit
+B37F 8160                             CMPA #UFO_L0
+B381 2507                             BLO UB0
+B383 816A                             CMPA #UFO_F1_R1+1
+B385 2403                             BHS UB0
+B387 7EB5C2                           JMP UFO_HIT
+                      
+B38A 8110             UB0             CMPA #ALIEN0
+B38C 2504                             BLO UB1
+B38E 811C                             CMPA #ALIENEND
+B390 2540                             BLO UBHIT
+B392 910B             UB1             CMPA BGLYPH
+B394 2604                             BNE UBMOVE
+B396 8620                             LDA #$20
+B398 A784                             STA ,X
+                      
+B39A 960D             UBMOVE          LDA BROW
+B39C 4A                               DECA
+B39D 2730                             BEQ UBREMOVE
+B39F 970D                             STA BROW
+B3A1 D60E                             LDB BCOL
+B3A3 BDB2C8                           JSR SCRADDR
+B3A6 A684                             LDA ,X
+                      
+                                      ; Check for UFO hit on new position
+B3A8 8160                             CMPA #UFO_L0
+B3AA 2507                             BLO UB2
+B3AC 816A                             CMPA #UFO_F1_R1+1
+B3AE 2403                             BHS UB2
+B3B0 7EB5C2                           JMP UFO_HIT
+                      
+B3B3 8110             UB2             CMPA #ALIEN0
+B3B5 2504                             BLO UB3
+B3B7 811C                             CMPA #ALIENEND
+B3B9 2517                             BLO UBHIT
+B3BB C600             UB3             LDB #0                 ; shot arrives from below
+B3BD BDB87E                           JSR BARRHIT            ; B: 0 = not a barrier, 1 = eroded, 2 = lane open
+B3C0 5D                               TSTB
+B3C1 2707                             BEQ UB4               ; not a barrier: draw the bullet
+B3C3 C101                             CMPB #1
+B3C5 2607                             BNE UBDONE            ; lane already open: shot passes through
+B3C7 0F0A                             CLR BULLET_ACTIVE      ; barrier eroded, shot used up
+B3C9 39                               RTS
+B3CA 960B             UB4             LDA BGLYPH
+B3CC A784                             STA ,X
+B3CE 39               UBDONE          RTS
+                      
+B3CF 0F0A             UBREMOVE        CLR BULLET_ACTIVE
+B3D1 39                               RTS
+                      
+B3D2 8D01             UBHIT           BSR KILLENEMY
+B3D4 39                               RTS
+                      
+B3D5                  KILLENEMY
+B3D5 960D                             LDA BROW
+B3D7 9025                             SUBA ETOP
+B3D9 2B46                             BMI KMISS
+B3DB 8501                             BITA #1
+B3DD 2642                             BNE KMISS
+B3DF 44                               LSRA
+B3E0 8103                             CMPA #3
+B3E2 243D                             BHS KMISS
+B3E4 9731                             STA TMPR
+                      
+B3E6 960E                             LDA BCOL
+B3E8 9029                             SUBA ELEFT
+B3EA 2B35                             BMI KMISS
+B3EC 44                               LSRA
+B3ED 8108                             CMPA #8
+B3EF 2430                             BHS KMISS
+B3F1 9732                             STA TMPC
+                      
+B3F3 9631                             LDA TMPR
+B3F5 48                               ASLA
+B3F6 48                               ASLA
+B3F7 48                               ASLA
+B3F8 9B32                             ADDA TMPC
+B3FA 8EB040                           LDX #ALIVE
+B3FD 3086                             LEAX A,X
+B3FF 6D84                             TST ,X
+B401 271E                             BEQ KMISS
+B403 6F84                             CLR ,X
+                      
+B405 0A2D                             DEC ENEMYCOUNT
+B407 0F0A                             CLR BULLET_ACTIVE
+                      
+B409 D632                             LDB TMPC
+B40B 58                               ASLB
+B40C DB29                             ADDB ELEFT
+B40E 960D                             LDA BROW
+B410 BDB1BE                           JSR SPAWN_ALIEN_EXP
+                      
+B413 C603                             LDB #3
+B415 D031                             SUBB TMPR
+B417 3404             KS1             PSHS B
+B419 BDB78F                           JSR ADDSCORE
+B41C 3504                             PULS B
+B41E 5A                               DECB
+B41F 26F6                             BNE KS1
+B421 39               KMISS           RTS
+                      
+                      ;==========================================================
+B422                  ENEMYSTEP
+B422 4F                               CLRA
+B423 BDB4BD                           JSR DRAWE
+B426 8D5D                             BSR FINDCOLS
+                      
+B428 962A                             LDA EDIR
+B42A 2B0B                             BMI ESLEFT
+                      
+B42C 9630                             LDA MAXC
+B42E 48                               ASLA
+B42F 9B29                             ADDA ELEFT
+B431 811E                             CMPA #30
+B433 2411                             BHS ESEDGE
+B435 2007                             BRA ESMOVE
+                      
+B437 962F             ESLEFT          LDA MINC
+B439 48                               ASLA
+B43A 9B29                             ADDA ELEFT
+B43C 2708                             BEQ ESEDGE
+                      
+B43E 9629             ESMOVE          LDA ELEFT
+B440 9B2A                             ADDA EDIR
+B442 9729                             STA ELEFT
+B444 2007                             BRA ESDRAW
+                      
+B446 0C25             ESEDGE          INC ETOP
+B448 962A                             LDA EDIR
+B44A 40                               NEGA
+B44B 972A                             STA EDIR
+                      
+B44D 9626             ESDRAW          LDA EFRAME
+B44F 8802                             EORA #2
+B451 9726                             STA EFRAME
+B453 8601                             LDA #1
+B455 BDB4BD                           JSR DRAWE
+B458 BDB2D6                           JSR DRAWPLAYER
+                      
+B45B 8602                             LDA #2
+B45D 9731                             STA TMPR
+B45F 9631             LR1             LDA TMPR
+B461 48                               ASLA
+B462 48                               ASLA
+B463 48                               ASLA
+B464 8EB040                           LDX #ALIVE
+B467 3086                             LEAX A,X
+B469 C608                             LDB #8
+B46B 6D80             LR2             TST ,X+
+B46D 2609                             BNE LRFOUND
+B46F 5A                               DECB
+B470 26F9                             BNE LR2
+B472 0A31                             DEC TMPR
+B474 2AE9                             BPL LR1
+B476 200C                             BRA ESDONE
+                      
+B478 9631             LRFOUND         LDA TMPR
+B47A 48                               ASLA
+B47B 9B25                             ADDA ETOP
+B47D 810E                             CMPA #14
+B47F 2503                             BLO ESDONE
+B481 7EB7D1                           JMP GAMEOVER
+B484 39               ESDONE          RTS
+                      
+B485                  FINDCOLS
+B485 8608                             LDA #8
+B487 972F                             STA MINC
+B489 0F30                             CLR MAXC
+B48B 0F32                             CLR TMPC
+B48D 8EB040           FC1             LDX #ALIVE
+B490 D632                             LDB TMPC
+B492 3A                               ABX
+B493 6D84                             TST ,X
+B495 2609                             BNE FCALIVE
+B497 6D08                             TST 8,X
+B499 2605                             BNE FCALIVE
+B49B 6D8810                           TST 16,X
+B49E 270C                             BEQ FCNEXT
+B4A0 9632             FCALIVE         LDA TMPC
+B4A2 9730                             STA MAXC
+B4A4 D62F                             LDB MINC
+B4A6 C108                             CMPB #8
+B4A8 2602                             BNE FCNEXT
+B4AA 972F                             STA MINC
+B4AC 0C32             FCNEXT          INC TMPC
+B4AE 9632                             LDA TMPC
+B4B0 8108                             CMPA #8
+B4B2 26D9                             BNE FC1
+B4B4 962F                             LDA MINC
+B4B6 8108                             CMPA #8
+B4B8 2602                             BNE FCEND
+B4BA 0F2F                             CLR MINC
+B4BC 39               FCEND           RTS
+                      
+B4BD                  DRAWE
+B4BD 9733                             STA TMPCH
+B4BF 0F31                             CLR TMPR
+B4C1 0F32             DRROW           CLR TMPC
+B4C3 9631             DRCOL           LDA TMPR
+B4C5 48                               ASLA
+B4C6 48                               ASLA
+B4C7 48                               ASLA
+B4C8 9B32                             ADDA TMPC
+B4CA 8EB040                           LDX #ALIVE
+B4CD 3086                             LEAX A,X
+B4CF 6D84                             TST ,X
+B4D1 2726                             BEQ DRNEXT
+B4D3 9631                             LDA TMPR
+B4D5 48                               ASLA
+B4D6 9B25                             ADDA ETOP
+B4D8 D632                             LDB TMPC
+B4DA 58                               ASLB
+B4DB DB29                             ADDB ELEFT
+B4DD BDB2C8                           JSR SCRADDR
+B4E0 9633                             LDA TMPCH
+B4E2 270F                             BEQ DRERASE
+B4E4 9631                             LDA TMPR
+B4E6 48                               ASLA
+B4E7 48                               ASLA
+B4E8 8B10                             ADDA #ALIEN0
+B4EA 9B26                             ADDA EFRAME
+B4EC A784                             STA ,X
+B4EE 4C                               INCA
+B4EF A701                             STA 1,X
+B4F1 2006                             BRA DRNEXT
+B4F3 8620             DRERASE         LDA #$20
+B4F5 A784                             STA ,X
+B4F7 A701                             STA 1,X
+B4F9 0C32             DRNEXT          INC TMPC
+B4FB 9632                             LDA TMPC
+B4FD 8108                             CMPA #8
+B4FF 26C2                             BNE DRCOL
+B501 0C31                             INC TMPR
+B503 9631                             LDA TMPR
+B505 8103                             CMPA #3
+B507 26B8                             BNE DRROW
+B509 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- UFO -----
+B50A                  UPDATEUFO
+B50A 961E                             LDA UFO_ACTIVE
+B50C 262B                             BNE UFO_MOVE
+                      
+                                      ; Countdown timer
+B50E 0A24                             DEC UFO_TIMER
+B510 2657                             BNE UFO_DONE
+                      
+                                      ; Reset timer for next spawn
+B512 86FF                             LDA #255
+B514 9724                             STA UFO_TIMER
+                      
+                                      ; Spawn it! Random direction
+B516 8601                             LDA #1
+B518 971E                             STA UFO_ACTIVE
+B51A 0F20                             CLR UFO_HALF
+B51C 0F21                             CLR UFO_FRAME
+                                      
+B51E BDB780                           JSR RANDOM
+B521 8401                             ANDA #1
+B523 260A                             BNE UFO_SPAWN_LEFT
+                                      
+                                      ; Start Right, move Left
+B525 861C                             LDA #28
+B527 971F                             STA UFO_COL
+B529 86FF                             LDA #$FF
+B52B 9722                             STA UFO_DIR
+B52D 2054                             BRA UFO_DRAW
+B52F                  UFO_SPAWN_LEFT
+                                      ; Start Left, move Right
+B52F 8601                             LDA #1
+B531 971F                             STA UFO_COL
+B533 8601                             LDA #1
+B535 9722                             STA UFO_DIR
+B537 204A                             BRA UFO_DRAW
+                      
+B539                  UFO_MOVE
+                                      ; Move every 2 frames for speed
+B539 0C23                             INC UFO_SPEED
+B53B 9623                             LDA UFO_SPEED
+B53D 8102                             CMPA #2
+B53F 2520                             BLO UFO_ANIM
+B541 0F23                             CLR UFO_SPEED
+                                      
+B543 8D28                             BSR UFO_ERASE
+                                      
+B545 9620                             LDA UFO_HALF
+B547 8801                             EORA #1
+B549 9720                             STA UFO_HALF
+B54B 2606                             BNE UFO_NEWHALF1
+                      
+                                      ; New half = 0 (aligned)
+B54D 9622                             LDA UFO_DIR
+B54F 2B10                             BMI UFO_STEP_COL   ; moving left: column already moved on the 0->1 step
+B551 2004                             BRA UFO_MOVECOL    ; moving right: column moves on the 1->0 step
+                      
+B553                  UFO_NEWHALF1
+                                      ; New half = 1 (shifted +4px)
+B553 9622                             LDA UFO_DIR
+B555 2A0A                             BPL UFO_STEP_COL   ; moving right: column does not move yet
+                      
+B557                  UFO_MOVECOL
+                                      ; Moving right: (c,0) -> (c,1) -> (c+1,0)
+                                      ; Moving left:  (c,0) -> (c-1,1) -> (c-1,0)   (steady 4px steps both ways)
+B557 961F                             LDA UFO_COL
+B559 9B22                             ADDA UFO_DIR
+B55B 971F                             STA UFO_COL
+                      
+                                      ; Check bounds: 0 to 28 (a column of $FF = off the left edge)
+B55D 811C                             CMPA #28
+B55F 2209                             BHI UFO_DESPAWN
+                      
+B561                  UFO_STEP_COL
+B561                  UFO_ANIM
+B561 9621                             LDA UFO_FRAME
+B563 8801                             EORA #1
+B565 9721                             STA UFO_FRAME
+B567 8D1A                             BSR UFO_DRAW
+B569 39               UFO_DONE        RTS
+                      
+B56A                  UFO_DESPAWN
+B56A 0F1E                             CLR UFO_ACTIVE
+B56C 39                               RTS
+                      
+B56D                  UFO_ERASE
+B56D 8601                             LDA #1
+B56F D61F                             LDB UFO_COL
+B571 BDB2C8                           JSR SCRADDR
+B574 8620                             LDA #$20
+B576 A784                             STA ,X
+B578 A701                             STA 1,X
+B57A 9620                             LDA UFO_HALF
+B57C 2704                             BEQ UFO_ERASE_DONE
+B57E 8620                             LDA #$20
+B580 A702                             STA 2,X
+B582 39               UFO_ERASE_DONE  RTS
+                      
+B583                  UFO_DRAW
+B583 8601                             LDA #1
+B585 D61F                             LDB UFO_COL
+B587 BDB2C8                           JSR SCRADDR
+                                      
+B58A 9621                             LDA UFO_FRAME
+B58C 271A                             BEQ UFO_DRAW_F0
+                                      
+                                      ; Frame 1
+B58E 9620                             LDA UFO_HALF
+B590 2609                             BNE UFO_F1_HALF
+B592 8665                             LDA #UFO_F1_L0
+B594 A784                             STA ,X
+B596 8666                             LDA #UFO_F1_R0
+B598 A701                             STA 1,X
+B59A 39                               RTS
+B59B                  UFO_F1_HALF
+B59B 8667                             LDA #UFO_F1_L1
+B59D A784                             STA ,X
+B59F 8668                             LDA #UFO_F1_M1
+B5A1 A701                             STA 1,X
+B5A3 8669                             LDA #UFO_F1_R1
+B5A5 A702                             STA 2,X
+B5A7 39                               RTS
+                      
+B5A8                  UFO_DRAW_F0
+B5A8 9620                             LDA UFO_HALF
+B5AA 2609                             BNE UFO_F0_HALF
+B5AC 8660                             LDA #UFO_L0
+B5AE A784                             STA ,X
+B5B0 8661                             LDA #UFO_R0
+B5B2 A701                             STA 1,X
+B5B4 39                               RTS
+B5B5                  UFO_F0_HALF
+B5B5 8662                             LDA #UFO_L1
+B5B7 A784                             STA ,X
+B5B9 8663                             LDA #UFO_M1
+B5BB A701                             STA 1,X
+B5BD 8664                             LDA #UFO_R1
+B5BF A702                             STA 2,X
+B5C1 39                               RTS
+                      
+B5C2                  UFO_HIT
+B5C2 8DA9                             BSR UFO_ERASE
+B5C4 8601                             LDA #1
+B5C6 D61F                             LDB UFO_COL
+B5C8 BDB1BE                           JSR SPAWN_ALIEN_EXP
+                      
+B5CB C605                             LDB #5
+B5CD 3404             UFO_HIT_SCORE   PSHS B
+B5CF BDB78F                           JSR ADDSCORE
+B5D2 3504                             PULS B
+B5D4 5A                               DECB
+B5D5 26F6                             BNE UFO_HIT_SCORE
+                      
+B5D7 0F1E                             CLR UFO_ACTIVE
+B5D9 0F0A                             CLR BULLET_ACTIVE
+B5DB 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Slow alien bombs -----
+B5DC                  UPDATEBOMB
+B5DC 960F                             LDA BOMB_ACTIVE
+B5DE 2655                             BNE UBMOVEB
+                      
+B5E0 0A12                             DEC BOMBTIMER
+B5E2 10260091                         LBNE UBBX
+B5E6 BDB1A3                           JSR SETBOMBTIMER
+                      
+B5E9 BDB780                           JSR RANDOM
+B5EC 8403                             ANDA #3
+B5EE 260D                             BNE UB_SLOWPATH
+B5F0 9614                             LDA FBOMB_ACTIVE
+B5F2 2609                             BNE UB_SLOWPATH
+B5F4 BDB6B8                           JSR SPAWN_FBOMB
+B5F7 9614                             LDA FBOMB_ACTIVE
+B5F9 1026007A                         LBNE UBBX
+                      
+B5FD BDB780           UB_SLOWPATH     JSR RANDOM
+B600 8407                             ANDA #7
+B602 9732                             STA TMPC
+                      
+B604 8602                             LDA #2
+B606 9731                             STA TMPR
+B608 9631             FINDB           LDA TMPR
+B60A 48                               ASLA
+B60B 48                               ASLA
+B60C 48                               ASLA
+B60D 9B32                             ADDA TMPC
+B60F 8EB040                           LDX #ALIVE
+B612 3086                             LEAX A,X
+B614 6D84                             TST ,X
+B616 2609                             BNE FOUNDB
+B618 0A31                             DEC TMPR
+B61A 2AEC                             BPL FINDB
+B61C 8602                             LDA #2
+B61E 9712                             STA BOMBTIMER
+B620 39                               RTS
+                      
+B621 9631             FOUNDB          LDA TMPR
+B623 48                               ASLA
+B624 9B25                             ADDA ETOP
+B626 4C                               INCA
+B627 9710                             STA BOMBROW
+B629 9632                             LDA TMPC
+B62B 48                               ASLA
+B62C 9B29                             ADDA ELEFT
+B62E 9711                             STA BOMBCOL
+B630 8601                             LDA #1
+B632 970F                             STA BOMB_ACTIVE
+B634 39                               RTS
+                      
+B635                  UBMOVEB
+B635 0A13                             DEC BOMBDIV
+B637 263E                             BNE UBBX
+B639 8602                             LDA #BOMBSTEP
+B63B 9713                             STA BOMBDIV
+                      
+B63D 9610                             LDA BOMBROW
+B63F D611                             LDB BOMBCOL
+B641 BDB2C8                           JSR SCRADDR
+B644 A684                             LDA ,X
+B646 811D                             CMPA #BOMBCH
+B648 2604                             BNE UBB_ADV
+B64A 8620                             LDA #$20
+B64C A784                             STA ,X
+                      
+B64E 9610             UBB_ADV         LDA BOMBROW
+B650 810E                             CMPA #14
+B652 2424                             BHS UBB_ON_ROW14
+B654 4C                               INCA
+B655 9710                             STA BOMBROW
+B657 810E                             CMPA #14
+B659 2723                             BEQ UBB_HIT_ROW14
+                      
+B65B D611                             LDB BOMBCOL
+B65D BDB2C8                           JSR SCRADDR
+B660 A684                             LDA ,X
+B662 C601                             LDB #1                 ; bomb arrives from above
+B664 BDB87E                           JSR BARRHIT            ; B: 0 = not a barrier (A, X unchanged), 1 = eroded, 2 = open
+B667 5D                               TSTB
+B668 2705                             BEQ UBB_NB
+B66A C101                             CMPB #1
+B66C 273B                             BEQ UB_BLOCKED        ; barrier eroded, bomb used up
+B66E 39                               RTS                    ; lane open: bomb falls through unseen
+B66F 8120             UBB_NB          CMPA #$20
+B671 2636                             BNE UB_BLOCKED
+B673 861D                             LDA #BOMBCH
+B675 A784                             STA ,X
+B677 39               UBBX            RTS
+                      
+B678                  UBB_ON_ROW14
+B678 0F0F                             CLR BOMB_ACTIVE
+B67A BDB1A3                           JSR SETBOMBTIMER
+B67D 39                               RTS
+                      
+B67E                  UBB_HIT_ROW14
+B67E 9611                             LDA BOMBCOL
+B680 9105                             CMPA PCOL
+B682 272B                             BEQ UBB_SHIP_HIT
+B684 D605                             LDB PCOL
+B686 5C                               INCB
+B687 D111                             CMPB BOMBCOL
+B689 2724                             BEQ UBB_SHIP_HIT
+B68B 0D06                             TST PHALF
+B68D 2708                             BEQ UBB_DRAW_MISS
+B68F D605                             LDB PCOL
+B691 CB02                             ADDB #2
+B693 D111                             CMPB BOMBCOL
+B695 2718                             BEQ UBB_SHIP_HIT
+                      
+B697 9610             UBB_DRAW_MISS   LDA BOMBROW
+B699 D611                             LDB BOMBCOL
+B69B BDB2C8                           JSR SCRADDR
+B69E A684                             LDA ,X
+B6A0 8120                             CMPA #$20
+B6A2 2605                             BNE UB_BLOCKED
+B6A4 861D                             LDA #BOMBCH
+B6A6 A784                             STA ,X
+B6A8 39                               RTS
+                      
+B6A9 0F0F             UB_BLOCKED      CLR BOMB_ACTIVE
+B6AB BDB1A3                           JSR SETBOMBTIMER
+B6AE 39                               RTS
+                      
+B6AF 0F0F             UBB_SHIP_HIT    CLR BOMB_ACTIVE
+B6B1 BDB1A3                           JSR SETBOMBTIMER
+B6B4 BDB76D                           JSR PLAYERHIT
+B6B7 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Fast alien bullet -----
+B6B8                  SPAWN_FBOMB
+B6B8 BDB780                           JSR RANDOM
+B6BB 8407                             ANDA #7
+B6BD 9732                             STA TMPC
+                      
+B6BF 8602                             LDA #2
+B6C1 9731                             STA TMPR
+B6C3 9631             FINDF           LDA TMPR
+B6C5 48                               ASLA
+B6C6 48                               ASLA
+B6C7 48                               ASLA
+B6C8 9B32                             ADDA TMPC
+B6CA 8EB040                           LDX #ALIVE
+B6CD 3086                             LEAX A,X
+B6CF 6D84                             TST ,X
+B6D1 2605                             BNE FOUNDF
+B6D3 0A31                             DEC TMPR
+B6D5 2AEC                             BPL FINDF
+B6D7 39                               RTS
+                      
+B6D8 9631             FOUNDF          LDA TMPR
+B6DA 48                               ASLA
+B6DB 9B25                             ADDA ETOP
+B6DD 4C                               INCA
+B6DE 9715                             STA FBOMBROW
+B6E0 9632                             LDA TMPC
+B6E2 48                               ASLA
+B6E3 9B29                             ADDA ELEFT
+B6E5 9716                             STA FBOMBCOL
+B6E7 8601                             LDA #1
+B6E9 9714                             STA FBOMB_ACTIVE
+B6EB 8603                             LDA #FBOMBDIV_MAX
+B6ED 9717                             STA FBOMBDIV
+B6EF 39                               RTS
+                      
+B6F0                  UPDATEFBOMB
+B6F0 9614                             LDA FBOMB_ACTIVE
+B6F2 2742                             BEQ UFB_DONE
+                      
+B6F4 0A17                             DEC FBOMBDIV
+B6F6 263E                             BNE UFB_DONE
+B6F8 8603                             LDA #FBOMBDIV_MAX
+B6FA 9717                             STA FBOMBDIV
+                      
+B6FC 9615                             LDA FBOMBROW
+B6FE D616                             LDB FBOMBCOL
+B700 BDB2C8                           JSR SCRADDR
+B703 A684                             LDA ,X
+B705 811C                             CMPA #BULLETCH
+B707 2604                             BNE UFB_ADV
+B709 8620                             LDA #$20
+B70B A784                             STA ,X
+                      
+B70D 9615             UFB_ADV         LDA FBOMBROW
+B70F 810E                             CMPA #14
+B711 2424                             BHS UFB_ON_ROW14
+B713 4C                               INCA
+B714 9715                             STA FBOMBROW
+B716 810E                             CMPA #14
+B718 2720                             BEQ UFB_HIT_ROW14
+                      
+B71A D616                             LDB FBOMBCOL
+B71C BDB2C8                           JSR SCRADDR
+B71F A684                             LDA ,X
+B721 C601                             LDB #1                 ; bomb arrives from above
+B723 BDB87E                           JSR BARRHIT
+B726 5D                               TSTB
+B727 2705                             BEQ UFB_NB
+B729 C101                             CMPB #1
+B72B 2738                             BEQ UFB_BLOCKED       ; barrier eroded, bomb used up
+B72D 39                               RTS                    ; lane open: bomb falls through unseen
+B72E 8120             UFB_NB          CMPA #$20
+B730 2633                             BNE UFB_BLOCKED
+B732 861C                             LDA #BULLETCH
+B734 A784                             STA ,X
+B736 39               UFB_DONE        RTS
+                      
+B737                  UFB_ON_ROW14
+B737 0F14                             CLR FBOMB_ACTIVE
+B739 39                               RTS
+                      
+B73A                  UFB_HIT_ROW14
+B73A 9616                             LDA FBOMBCOL
+B73C 9105                             CMPA PCOL
+B73E 2728                             BEQ UFB_SHIP_HIT
+B740 D605                             LDB PCOL
+B742 5C                               INCB
+B743 D116                             CMPB FBOMBCOL
+B745 2721                             BEQ UFB_SHIP_HIT
+B747 0D06                             TST PHALF
+B749 2708                             BEQ UFB_DRAW_MISS
+B74B D605                             LDB PCOL
+B74D CB02                             ADDB #2
+B74F D116                             CMPB FBOMBCOL
+B751 2715                             BEQ UFB_SHIP_HIT
+                      
+B753 9615             UFB_DRAW_MISS   LDA FBOMBROW
+B755 D616                             LDB FBOMBCOL
+B757 BDB2C8                           JSR SCRADDR
+B75A A684                             LDA ,X
+B75C 8120                             CMPA #$20
+B75E 2605                             BNE UFB_BLOCKED
+B760 861C                             LDA #BULLETCH
+B762 A784                             STA ,X
+B764 39                               RTS
+                      
+B765 0F14             UFB_BLOCKED     CLR FBOMB_ACTIVE
+B767 39                               RTS
+                      
+B768 0F14             UFB_SHIP_HIT    CLR FBOMB_ACTIVE
+B76A 8D01                             BSR PLAYERHIT
+B76C 39                               RTS
+                      
+                      ;==========================================================
+B76D                  PLAYERHIT
+B76D BDB22C                           JSR ANIMATE_SHIP_EXPLOSION
+B770 0A2E                             DEC LIVES
+B772 8D4C                             BSR SHOWLIVES
+B774 962E                             LDA LIVES
+B776 2759                             BEQ GAMEOVER
+B778 0F06                             CLR PHALF
+B77A 0F07                             CLR PMOVETMR
+B77C BDB2D6                           JSR DRAWPLAYER
+B77F 39                               RTS
+                      
+B780                  RANDOM
+B780 9609                             LDA RND
+B782 C689                             LDB #137
+B784 3D                               MUL
+B785 CB11                             ADDB #17
+B787 D709                             STB RND
+B789 1F98                             TFR B,A
+B78B 44                               LSRA
+B78C 44                               LSRA
+B78D 44                               LSRA
+B78E 39                               RTS
+                      
+                      ;==========================================================
+B78F                  ADDSCORE
+B78F 8EB03E                           LDX #SCORE+2
+B792 6C84             ASLOOP          INC ,X
+B794 A684                             LDA ,X
+B796 813A                             CMPA #$3A
+B798 260B                             BNE ASDONE
+B79A 8630                             LDA #$30
+B79C A784                             STA ,X
+B79E 301F                             LEAX -1,X
+B7A0 8CB03C                           CMPX #SCORE
+B7A3 24ED                             BHS ASLOOP
+B7A5 8D01             ASDONE          BSR SHOWSCORE
+B7A7 39                               RTS
+                      
+B7A8                  SHOWSCORE
+B7A8 8EBE00                           LDX #SCREEN
+B7AB 108EB058                         LDY #SCORETXT
+B7AF BDB9D6                           JSR PRINT
+B7B2 108EB03C                         LDY #SCORE
+B7B6 C604                             LDB #4
+B7B8 A6A0             SS1             LDA ,Y+
+B7BA A780                             STA ,X+
+B7BC 5A                               DECB
+B7BD 26F9                             BNE SS1
+B7BF 39                               RTS
+                      
+B7C0                  SHOWLIVES
+B7C0 8EBE18                           LDX #SCREEN+24
+B7C3 108EB05F                         LDY #LIVESTXT
+B7C7 BDB9D6                           JSR PRINT
+B7CA 962E                             LDA LIVES
+B7CC 8B30                             ADDA #$30
+B7CE A784                             STA ,X
+B7D0 39                               RTS
+                      
+                      ;==========================================================
+B7D1                  GAMEOVER
+B7D1 8EBECB                           LDX #SCREEN+6*32+11
+B7D4 108EB066                         LDY #GOTEXT
+B7D8 BDB9D6                           JSR PRINT
+B7DB 8EBF07                           LDX #SCREEN+8*32+7
+B7DE 108EB070                         LDY #PLAYTEXT
+B7E2 BDB9D6                           JSR PRINT
+                      
+B7E5 8D16             GO2             BSR READYN
+B7E7 9608                             LDA KEYS
+B7E9 8501                             BITA #1
+B7EB 260E                             BNE GOYES
+B7ED 8502                             BITA #2
+B7EF 27F4                             BEQ GO2
+B7F1 8600                             LDA #$00
+B7F3 B7E602                           STA $E602
+B7F6 BEFFFE                           LDX $FFFE
+B7F9 6E84                             JMP ,X
+B7FB 0EBB             GOYES           JMP INITGAME
+                      
+B7FD                  READYN
+B7FD 5F                               CLRB
+B7FE 86F7                             LDA #$F7
+B800 B7E600                           STA $E600
+B803 8602                             LDA #$02
+B805 B7E602                           STA $E602
+B808 B6E602                           LDA $E602
+B80B 8480                             ANDA #$80
+B80D 2602                             BNE RY1
+B80F CA01                             ORB #1
+B811 86DF             RY1             LDA #$DF
+B813 B7E600                           STA $E600
+B816 8602                             LDA #$02
+B818 B7E602                           STA $E602
+B81B B6E602                           LDA $E602
+B81E 8480                             ANDA #$80
+B820 2602                             BNE RY2
+B822 CA02                             ORB #2
+B824 D708             RY2             STB KEYS
+B826 39                               RTS
+                      
+                      
+                      ;==========================================================
+                      ;----- Barriers -----
+                      ; 4 barriers, each 3 x 2 characters (24 x 16 pixels, drawn from BARRTPL).
+                      ; Every cell has its own glyph; hits edit that glyph directly in the PCG RAM
+                      ; (read back with LDA $2400,X). Glyph codes: barriers 1-3 use $6A-$7B,
+                      ; barrier 4 uses $5A-$5F (codes must stay below $80 = inverse video).
+                      
+                      ; A = screen character  ->  B = $FF if it is not a barrier glyph.
+                      ; A and X are preserved.
+B827                  BARRIDX
+B827 815A                             CMPA #$5A
+B829 2516                             BLO BI_NO
+B82B 8160                             CMPA #$60
+B82D 250D                             BLO BI_LOW
+B82F 816A                             CMPA #$6A
+B831 250E                             BLO BI_NO              ; $60-$69 is the UFO
+B833 817C                             CMPA #$7C
+B835 240A                             BHS BI_NO
+B837 1F89                             TFR A,B
+B839 C06A                             SUBB #$6A
+B83B 39                               RTS
+B83C 1F89             BI_LOW          TFR A,B
+B83E C048                             SUBB #$48
+B840 39                               RTS
+B841 C6FF             BI_NO           LDB #$FF
+B843 39                               RTS
+                      
+                      ; X = screen cell, B = row 0-7  ->  A = pixels of that row (scanline 2*row)
+B844                  GETROW
+B844 3404                             PSHS B
+B846 58                               ASLB
+B847 53                               COMB
+B848 F7E600                           STB $E600              ; port A low nibble = NOT scanline
+B84B A6892400                         LDA $2400,X            ; PCG read: $E200 + (cell - $BE00)
+B84F 3504                             PULS B
+B851 39                               RTS
+                      
+                      ; X = screen cell, B = row 0-7, A = pixels  ->  writes scanlines 2*row and 2*row+1
+B852                  PUTROW
+B852 3406                             PSHS A,B
+B854 58                               ASLB
+B855 53                               COMB
+B856 F7E600                           STB $E600
+B859 A7892400                         STA $2400,X
+B85D 5A                               DECB
+B85E F7E600                           STB $E600
+B861 A7892400                         STA $2400,X
+B865 3506                             PULS A,B
+B867 39                               RTS
+                      
+                      ; X = screen cell, Y = 8 rows  ->  writes all 16 scanlines of that cell's glyph
+B868                  PCGUPLOAD
+B868 5F                               CLRB
+B869 1F98             PU1             TFR B,A
+B86B 43                               COMA
+B86C B7E600                           STA $E600
+B86F 1F98                             TFR B,A
+B871 44                               LSRA
+B872 A6A6                             LDA A,Y
+B874 A7892400                         STA $2400,X
+B878 5C                               INCB
+B879 C110                             CMPB #16
+B87B 26EC                             BNE PU1
+B87D 39                               RTS
+                      
+                      ; A = screen character, X = its screen cell, B = 0 shot from below / 1 from above
+                      ; Returns B = 0 if the character is not a barrier (A and X untouched),
+                      ;         B = 1 if it hit pixels (and eroded them),
+                      ;         B = 2 if the cell's centre lane (pixel columns 3-4, where every shot
+                      ;               travels) is already open, so the shot passes through.
+B87E                  BARRHIT
+B87E D734                             STB BH_DIR
+B880 8DA5                             BSR BARRIDX
+B882 C1FF                             CMPB #$FF
+B884 2602                             BNE BH_YES
+B886 5F                               CLRB
+B887 39                               RTS
+                      
+B888 D634             BH_YES          LDB BH_DIR
+B88A 260D                             BNE BH_DOWN
+B88C C607                             LDB #7                 ; from below: lowest pixel in the lane first
+B88E 8DB4             BH_UP           BSR GETROW
+B890 8518                             BITA #$18
+B892 2614                             BNE BH_FOUND
+B894 5A                               DECB
+B895 2AF7                             BPL BH_UP
+B897 200C                             BRA BH_MISS
+B899 5F               BH_DOWN         CLRB                   ; from above: highest pixel first
+B89A 8DA8             BH_DN1          BSR GETROW
+B89C 8518                             BITA #$18
+B89E 2608                             BNE BH_FOUND
+B8A0 5C                               INCB
+B8A1 C108                             CMPB #8
+B8A3 25F5                             BLO BH_DN1
+B8A5 C602             BH_MISS         LDB #2
+B8A7 39                               RTS
+                      
+B8A8 D735             BH_FOUND        STB BH_ROW             ; impact row
+B8AA BDB780                           JSR RANDOM
+B8AD 8403                             ANDA #3
+B8AF C603                             LDB #3
+B8B1 3D                               MUL                    ; B = crater shape * 3
+B8B2 108EB939                         LDY #BITES
+B8B6 31A5                             LEAY B,Y
+B8B8 8603                             LDA #3
+B8BA 9736                             STA BH_CNT             ; a crater is 3 rows deep
+B8BC D635             BH_LP           LDB BH_ROW
+B8BE BDB844                           JSR GETROW
+B8C1 3402                             PSHS A
+B8C3 A6A0                             LDA ,Y+
+B8C5 43                               COMA                   ; ~crater mask
+B8C6 A4E0                             ANDA ,S+               ; row & ~mask
+B8C8 BDB852                           JSR PUTROW
+B8CB 9634                             LDA BH_DIR
+B8CD 2604                             BNE BH_INC
+B8CF 0A35                             DEC BH_ROW             ; bullets bite upward ...
+B8D1 2002                             BRA BH_CHK
+B8D3 0C35             BH_INC          INC BH_ROW             ; ... bombs bite downward
+B8D5 9635             BH_CHK          LDA BH_ROW
+B8D7 8108                             CMPA #8
+B8D9 2404                             BHS BH_END
+B8DB 0A36                             DEC BH_CNT
+B8DD 26DD                             BNE BH_LP
+B8DF C601             BH_END          LDB #1
+B8E1 39                               RTS
+                      
+                      ; Draw all barriers (fresh glyphs) - called at the start of every wave
+B8E2                  DRAWBARRIERS
+B8E2 0F38                             CLR BD_IDX
+B8E4 8EB92A           DBLOOP          LDX #BARRCOLS
+B8E7 D638                             LDB BD_IDX
+B8E9 E685                             LDB B,X                ; left column of this barrier, 0 = end
+B8EB 273C                             BEQ DBDONE
+B8ED 860B                             LDA #BARR_ROW
+B8EF BDB2C8                           JSR SCRADDR            ; X = top-left cell of this barrier
+B8F2 9F3A                             STX BD_CELL
+B8F4 8EB92F                           LDX #BARRBASE
+B8F7 D638                             LDB BD_IDX
+B8F9 A685                             LDA B,X                ; first glyph code of this barrier
+B8FB 9737                             STA BD_CODE
+B8FD 0F39                             CLR BD_T
+B8FF 8EB933           DBCELL          LDX #BARROFS
+B902 D639                             LDB BD_T
+B904 E685                             LDB B,X                ; cell offset: 0,1,2,32,33,34
+B906 9E3A                             LDX BD_CELL
+B908 3A                               ABX                    ; X = this cell's screen address
+B909 9637                             LDA BD_CODE
+B90B A784                             STA ,X                 ; glyph code on the screen
+B90D 8608                             LDA #8
+B90F D639                             LDB BD_T
+B911 3D                               MUL                    ; B = template offset
+B912 108EB945                         LDY #BARRTPL
+B916 31A5                             LEAY B,Y               ; Y = template rows
+B918 BDB868                           JSR PCGUPLOAD
+B91B 0C37                             INC BD_CODE
+B91D 0C39                             INC BD_T
+B91F 9639                             LDA BD_T
+B921 8106                             CMPA #6
+B923 26DA                             BNE DBCELL
+B925 0C38                             INC BD_IDX
+B927 20BB                             BRA DBLOOP
+B929 39               DBDONE          RTS
+                      
+B92A 040B121900       BARRCOLS        FCB 4,11,18,25,0       ; left screen column of each barrier
+B92F 6A70765A         BARRBASE        FCB $6A,$70,$76,$5A    ; first glyph code of each barrier
+B933 000102202122     BARROFS         FCB 0,1,2,32,33,34     ; cell offsets: top L/M/R, bottom L/M/R
+B939 3C7E3C           BITES           FCB $3C,$7E,$3C        ; four crater shapes, 3 rows each
+B93C 183C7E                           FCB $18,$3C,$7E
+B93F 7E3C18                           FCB $7E,$3C,$18
+B942 3C187E                           FCB $3C,$18,$7E
+                      ; Barrier artwork (24 x 16 pixels), 8 rows per cell
+B945 0F1F3F7FFFFFFFFF BARRTPL         FCB $0F,$1F,$3F,$7F,$FF,$FF,$FF,$FF   ; top-left
+B94D FFFFFFFFFFFFFFFF                 FCB $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF   ; top-middle
+B955 F0F8FCFEFFFFFFFF                 FCB $F0,$F8,$FC,$FE,$FF,$FF,$FF,$FF   ; top-right
+B95D FFFFFFFFFFFEFCFC                 FCB $FF,$FF,$FF,$FF,$FF,$FE,$FC,$FC   ; bottom-left
+B965 FFFFFFFF00000000                 FCB $FF,$FF,$FF,$FF,$00,$00,$00,$00   ; bottom-middle (arch)
+B96D FFFFFFFFFF7F3F3F                 FCB $FF,$FF,$FF,$FF,$FF,$7F,$3F,$3F   ; bottom-right
+                      
+                      
+                      ;==========================================================
+                      ;----- Load the PCG (character generator RAM) -----
+                      ; Two tables, each entry = character code followed by its pixel rows; code 0 ends a table.
+                      ;   PCGSPR  - 8 rows, each drawn on 2 scanlines (sprites, 16 scanlines tall)
+                      ;   PCGFONT - 7 rows, drawn on scanlines 4-10 (text)
+B975                  LOADPCG
+B975 108EB9DF                         LDY #PCGSPR
+B979 8601                             LDA #1
+B97B 9733                             STA TMPCH              ; 1 = doubled rows
+B97D 8D06                             BSR LP1
+B97F 108EBB24                         LDY #PCGFONT
+B983 0F33                             CLR TMPCH              ; 0 = centred rows (falls into LP1)
+B985 A6A0             LP1             LDA ,Y+
+B987 273E                             BEQ LPEND
+B989 B7BE00                           STA SCREEN             ; video RAM cell 0 holds the character code
+B98C 109F27                           STY GLYPHPTR
+B98F 0F31                             CLR TMPR
+B991 9631             LP2             LDA TMPR
+B993 43                               COMA
+B994 B7E600                           STA $E600
+B997 9633                             LDA TMPCH
+B999 260A                             BNE LPDBL
+B99B 9631                             LDA TMPR
+B99D 8004                             SUBA #4
+B99F 8107                             CMPA #7
+B9A1 240B                             BHS LPZERO
+B9A3 2003                             BRA LPGET
+B9A5 9631             LPDBL           LDA TMPR
+B9A7 44                               LSRA
+B9A8 9E27             LPGET           LDX GLYPHPTR
+B9AA A686                             LDA A,X
+B9AC 2001                             BRA LPPUT
+B9AE 4F               LPZERO          CLRA
+B9AF B7E200           LPPUT           STA $E200
+B9B2 0C31                             INC TMPR
+B9B4 9631                             LDA TMPR
+B9B6 8110                             CMPA #16
+B9B8 26D7                             BNE LP2
+B9BA 109E27                           LDY GLYPHPTR
+B9BD 3128                             LEAY 8,Y
+B9BF 0D33                             TST TMPCH
+B9C1 26C2                             BNE LP1
+B9C3 313F                             LEAY -1,Y              ; font entries only have 7 rows
+B9C5 20BE                             BRA LP1
+B9C7 86FF             LPEND           LDA #$FF
+B9C9 B7E600                           STA $E600
+B9CC 39                               RTS
+                      
+                      
+B9CD                  DELAY
+B9CD 108E1500                         LDY #FRAMEDELAY
+B9D1 313F             WAIT            LEAY -1,Y
+B9D3 26FC                             BNE WAIT
+B9D5 39                               RTS
+                      
+B9D6 A6A0             PRINT           LDA ,Y+
+B9D8 2704                             BEQ PRINTDONE
+B9DA A780                             STA ,X+
+B9DC 20F8                             BRA PRINT
+B9DE 39               PRINTDONE       RTS
+                      
+                      
+B9DF                  PCGSPR
+                                      ; Ships
+B9DF 01000103037FFFFF                 FCB $01,$00,$01,$03,$03,$7F,$FF,$FF,$FF
+     FF
+B9E8 0200008080FCFEFE                 FCB $02,$00,$00,$80,$80,$FC,$FE,$FE,$FE
+     FE
+B9F1 0300000000070F0F                 FCB $03,$00,$00,$00,$00,$07,$0F,$0F,$0F
+     0F
+B9FA 0400103838FFFFFF                 FCB $04,$00,$10,$38,$38,$FF,$FF,$FF,$FF
+     FF
+BA03 0500000000C0E0E0                 FCB $05,$00,$00,$00,$00,$C0,$E0,$E0,$E0
+     E0
+                                      ; Explosions
+BA0C 0600442210801022                 FCB $06,$00,$44,$22,$10,$80,$10,$22,$44
+     44
+BA15 0700224408010844                 FCB $07,$00,$22,$44,$08,$01,$08,$44,$22
+     22
+                                      ; Player explosion - Frame 1 (first screenshot)
+BA1E 080200021201451F                 FCB $08,$02,$00,$02,$12,$01,$45,$1F,$3F
+     3F
+BA27 090010A000B0A8E4                 FCB $09,$00,$10,$A0,$00,$B0,$A8,$E4,$F5
+     F5
+                                      ; Player explosion - Frame 2 (second screenshot)
+BA30 0A108210024B211F                 FCB $0A,$10,$82,$10,$02,$4B,$21,$1F,$37
+     37
+BA39 0B0419C00231C4F0                 FCB $0B,$04,$19,$C0,$02,$31,$C4,$F0,$F2
+     F2
+                                      ; Aliens
+BA42 100103070D0F0205                 FCB $10,$01,$03,$07,$0D,$0F,$02,$05,$0A
+     0A
+BA4B 1180C0E0B0F040A0                 FCB $11,$80,$C0,$E0,$B0,$F0,$40,$A0,$50
+     50
+BA54 120103070D0F0508                 FCB $12,$01,$03,$07,$0D,$0F,$05,$08,$04
+     04
+BA5D 1380C0E0B0F0A010                 FCB $13,$80,$C0,$E0,$B0,$F0,$A0,$10,$20
+     20
+BA66 1408040F1B3F2F28                 FCB $14,$08,$04,$0F,$1B,$3F,$2F,$28,$06
+     06
+BA6F 152040E0B0F8E828                 FCB $15,$20,$40,$E0,$B0,$F8,$E8,$28,$C0
+     C0
+BA78 1608242F3B3F1F08                 FCB $16,$08,$24,$2F,$3B,$3F,$1F,$08,$10
+     10
+BA81 172048E8B8F8F020                 FCB $17,$20,$48,$E8,$B8,$F8,$F0,$20,$10
+     10
+BA8A 18031F3F393F060D                 FCB $18,$03,$1F,$3F,$39,$3F,$06,$0D,$30
+     30
+BA93 19C0F8FC9CFC60B0                 FCB $19,$C0,$F8,$FC,$9C,$FC,$60,$B0,$0C
+     0C
+BA9C 1A031F3F393F0E19                 FCB $1A,$03,$1F,$3F,$39,$3F,$0E,$19,$0C
+     0C
+BAA5 1BC0F8FC9CFC7098                 FCB $1B,$C0,$F8,$FC,$9C,$FC,$70,$98,$30
+     30
+                                      ; Player bullet
+BAAE 1C00008080808000                 FCB $1C,$00,$00,$80,$80,$80,$80,$00,$00
+     00
+                                      ; Slow bomb
+BAB7 1D10081008100810                 FCB $1D,$10,$08,$10,$08,$10,$08,$10,$08
+     08
+                                      ; Player bullet half-step
+BAC0 1F00000808080800                 FCB $1F,$00,$00,$08,$08,$08,$08,$00,$00
+     00
+                                      ; UFO Frame 0 (Aligned)
+BAC9 6000071F3F6DFF39                 FCB $60,$00,$07,$1F,$3F,$6D,$FF,$39,$10
+     10
+BAD2 6100E0F8FCAEFF9C                 FCB $61,$00,$E0,$F8,$FC,$AE,$FF,$9C,$08
+     08
+                                      ; UFO Frame 0 (Half-shifted)
+BADB 6200000103060F03                 FCB $62,$00,$00,$01,$03,$06,$0F,$03,$01
+     01
+BAE4 63007EFFFFDBFF99                 FCB $63,$00,$7E,$FF,$FF,$DB,$FF,$99,$00
+     00
+BAED 64000080C060F0C0                 FCB $64,$00,$00,$80,$C0,$60,$F0,$C0,$80
+     80
+                                      ; UFO Frame 1 (Aligned)
+BAF6 6500071F3F6DFF39                 FCB $65,$00,$07,$1F,$3F,$6D,$FF,$39,$10
+     10
+BAFF 6600E0F8FCAEFF9C                 FCB $66,$00,$E0,$F8,$FC,$AE,$FF,$9C,$08
+     08
+                                      ; UFO Frame 1 (Half-shifted)
+BB08 6700000103060F03                 FCB $67,$00,$00,$01,$03,$06,$0F,$03,$01
+     01
+BB11 68007EFFFFDBFF99                 FCB $68,$00,$7E,$FF,$FF,$DB,$FF,$99,$00
+     00
+BB1A 69000080C060F0C0                 FCB $69,$00,$00,$80,$C0,$60,$F0,$C0,$80
+     80
+BB23 00                               FCB 0
+                      
+BB24                  PCGFONT
+                                      ; Blank space character
+BB24 2000000000000000                 FCB $20,$00,$00,$00,$00,$00,$00,$00
+                                      ; Font
+BB2C 3038444C54644438                 FCB $30,$38,$44,$4C,$54,$64,$44,$38
+BB34 3110301010101038                 FCB $31,$10,$30,$10,$10,$10,$10,$38
+BB3C 323844040810207C                 FCB $32,$38,$44,$04,$08,$10,$20,$7C
+BB44 3338440418044438                 FCB $33,$38,$44,$04,$18,$04,$44,$38
+BB4C 34081828487C0808                 FCB $34,$08,$18,$28,$48,$7C,$08,$08
+BB54 357C407804044438                 FCB $35,$7C,$40,$78,$04,$04,$44,$38
+BB5C 3618204078444438                 FCB $36,$18,$20,$40,$78,$44,$44,$38
+BB64 377C040810202020                 FCB $37,$7C,$04,$08,$10,$20,$20,$20
+BB6C 3838444438444438                 FCB $38,$38,$44,$44,$38,$44,$44,$38
+BB74 393844443C040830                 FCB $39,$38,$44,$44,$3C,$04,$08,$30
+BB7C 413844447C444444                 FCB $41,$38,$44,$44,$7C,$44,$44,$44
+BB84 4338444040404438                 FCB $43,$38,$44,$40,$40,$40,$44,$38
+BB8C 457C40407840407C                 FCB $45,$7C,$40,$40,$78,$40,$40,$7C
+BB94 473844405C444438                 FCB $47,$38,$44,$40,$5C,$44,$44,$38
+BB9C 4938101010101038                 FCB $49,$38,$10,$10,$10,$10,$10,$38
+BBA4 4C4040404040407C                 FCB $4C,$40,$40,$40,$40,$40,$40,$7C
+BBAC 4D446C5454444444                 FCB $4D,$44,$6C,$54,$54,$44,$44,$44
+BBB4 4E4464544C444444                 FCB $4E,$44,$64,$54,$4C,$44,$44,$44
+BBBC 4F38444444444438                 FCB $4F,$38,$44,$44,$44,$44,$44,$38
+BBC4 5078444478404040                 FCB $50,$78,$44,$44,$78,$40,$40,$40
+BBCC 5278444478504844                 FCB $52,$78,$44,$44,$78,$50,$48,$44
+BBD4 533C404038040478                 FCB $53,$3C,$40,$40,$38,$04,$04,$78
+BBDC 5644444444442810                 FCB $56,$44,$44,$44,$44,$44,$28,$10
+BBE4 5944442810101010                 FCB $59,$44,$44,$28,$10,$10,$10,$10
+BBEC 2808102020201008                 FCB $28,$08,$10,$20,$20,$20,$10,$08
+BBF4 2920100808081020                 FCB $29,$20,$10,$08,$08,$08,$10,$20
+BBFC 2F04040810204040                 FCB $2F,$04,$04,$08,$10,$20,$40,$40
+BC04 3F38440408100010                 FCB $3F,$38,$44,$04,$08,$10,$00,$10
+BC0C 00                               FCB 0
+                      
+BC0D                                  END START

@@ -1,0 +1,366 @@
+--- invaders36r.asm
++++ invaders38.asm
+@@ -1,10 +1,12 @@
+-; Stage 36R: isolated alien renderer experiment; interrupt setup and delay unchanged.
+-; Space Invaders for the Aamber Pegasus - stage 34, ROM version
++; Stage 38 native FIRQ integration candidate; full monitor scan retained.
++; Use initialized matching stock monitor. No monitor ROM modifications.
++; Derived from Stage 36R renderer optimisation; Stage 38 integrates native FIRQ and frame timing.
++; Space Invaders for the Aamber Pegasus - stage 38, ROM version
+ ; Bootable 4K EPROM image for Monitor 1.1 (MAME: pegasus driver, BIOS 11r2674)
+ ;
+-; Build:   lwasm -f raw -o INVADERS34.bin invaders34.asm
+-;          python3 -c 'p="INVADERS34.bin"; d=open(p,"rb").read(); open(p,"wb").write(d+b"\xff"*(4096-len(d)))'
+-; Run:     mame pegasus -bios 11r2674 -rom2 INVADERS34.bin -window -nomaximize -resolution 800x600
++; Build:   lwasm -f raw -o INVADERS38_4K.bin invaders38.asm
++;          python3 -c 'p="INVADERS38_4K.bin"; d=open(p,"rb").read(); open(p,"wb").write(d+b"\xff"*(4096-len(d)))'
++; Run:     mame pegasus -bios 11r2674 -rom2 INVADERS38_4K.bin -window -nomaximize -resolution 800x600
+ ; Physical 2732: change ORG $1000 to $D000 (or $C000) and, on a non-demo board,
+ ;          replace the $00 machine ID byte in the header with the board's diode ID.
+ ;
+@@ -60,7 +62,11 @@
+ FBOMBDIV_MAX    EQU 2
+ BOMBSTEP        EQU 3
+ EXP_DUR         EQU 5
+-FRAMEDELAY      EQU $1500
++MON_TICK        EQU $BDC2
++MON_LINES       EQU $BDF8
++MON_KEYLOCK     EQU $BDDE
++MON_CURSOR      EQU $BDD7
++MON_CLOCK       EQU $BDD5
+ 
+ ;==========================================================
+ ;----- Variables (RAM, $B000-$B0FF) -----
+@@ -132,7 +138,9 @@
+ 
+ HITXT           EQU $B055          ; 8 bytes: "HI " + 4 digits + 0
+ HIDIG           EQU HITXT+3
+-VAREND          EQU $B05D          ; first free RAM byte after the variables
++TICKBASE        EQU $B05D
++TICKPHASE       EQU $B05E
++VAREND          EQU $B05F          ; first free RAM byte after the variables
+ 
+                 SETDP $B0          ; variables live in page $B0, DP is set at START
+                 ORG $1000          ; $1000 = MAME rom2; use $D000 / $C000 for a real EPROM
+@@ -143,10 +151,10 @@
+                 FCB $00,$40        ; machine ID ($00 = demo BIOS), ROM flag ($40)
+ 
+ START
+-                ORCC #$50          ; mask IRQ and FIRQ: no frame interrupt mid-game
++                ORCC #$50          ; mask IRQ and FIRQ for initial graphics load only
+                 LDA #$B0
+                 TFR A,DP           ; direct page = $B0 (the variables)
+-                LDS #$BDBF         ; stack below the Monitor vectors at $BDC0-$BDFF
++                LDS #$BD9E         ; below all known monitor workspace
+ 
+                 LDX #$B000         ; RAM is not preloaded: clear all variables
+ CLRVAR          CLR ,X+
+@@ -163,17 +171,14 @@
+                 STD HITXT+4
+                 STA HITXT+6
+ 
+-                LDA #$00
+-                STA $E601
+-                STA $E603
+-                LDA #$FF
+-                STA $E600
+-                LDA #$0F
+-                STA $E602
+-                LDA #$04
+-                STA $E601
+-                STA $E603
+-                LDA #$02
++                ; PIA already initialized by monitor. Keep DDR and control registers.
++                LDA #1
++                STA MON_KEYLOCK
++                STA MON_CURSOR
++                CLR MON_CLOCK
++                LDA #16
++                STA MON_LINES
++                LDA #$07           ; blank, PCG RAM, PAGE high, keyboard bank 0
+                 STA $E602
+ 
+                 JSR LOADPCG
+@@ -184,6 +189,7 @@
+                 CMPX #$C000
+                 BNE CLEARALL
+                 JSR SHOWHI         ; row 0 is never cleared again
++                ANDCC #$BF         ; FIRQ on for all gameplay, IRQ remains masked
+ 
+ INITGAME
+                 LDS SAVEDS
+@@ -198,6 +204,9 @@
+                 CLR PCOL           ; new game: ship starts on the far left
+                 CLR PHALF          ; (new waves keep the ship where it is)
+                 BSR INITWAVE
++                CLR TICKPHASE
++                LDA MON_TICK
++                STA TICKBASE
+ 
+                 LDB #$33           ; 3-2-1 countdown, centre of screen
+ CD1             STB SCREEN+8*32+16
+@@ -480,10 +489,12 @@
+ 
+ ;==========================================================
+ READKEYS
++                PSHS CC
++                ORCC #$50
+                 CLRB
+                 LDA #$BF
+                 STA $E600
+-                LDA #$0A
++                LDA #$0F
+                 STA $E602
+                 LDA $E602
+                 ANDA #$20
+@@ -491,7 +502,7 @@
+                 ORB #1
+ RK1             LDA #$7F
+                 STA $E600
+-                LDA #$0A
++                LDA #$0F
+                 STA $E602
+                 LDA $E602
+                 ANDA #$20
+@@ -499,7 +510,7 @@
+                 ORB #2
+ RK2             LDA #$BF
+                 STA $E600
+-                LDA #$02
++                LDA #$07
+                 STA $E602
+                 LDA $E602
+                 ANDA #$10
+@@ -507,14 +518,16 @@
+                 ORB #4
+ RK3             LDA #$DF
+                 STA $E600
+-                LDA #$02
++                LDA #$07
+                 STA $E602
+                 LDA $E602
+                 ANDA #$20
+                 BNE RK4
+                 ORB #4
+ RK4             STB KEYS
+-                RTS
++                LDA #$07
++                STA $E602
++                PULS CC,PC
+ 
+ ;==========================================================
+ SCRADDR
+@@ -1372,10 +1385,13 @@
+ GOYES           JMP INITGAME
+ 
+ READYN
++                JSR FRAMEWAIT
++                PSHS CC
++                ORCC #$50
+                 CLRB
+                 LDA #$F7
+                 STA $E600
+-                LDA #$02
++                LDA #$07
+                 STA $E602
+                 LDA $E602
+                 ANDA #$80
+@@ -1383,14 +1399,16 @@
+                 ORB #1
+ RY1             LDA #$DF
+                 STA $E600
+-                LDA #$02
++                LDA #$07
+                 STA $E602
+                 LDA $E602
+                 ANDA #$80
+                 BNE RY2
+                 ORB #2
+ RY2             STB KEYS
+-                RTS
++                LDA #$07
++                STA $E602
++                PULS CC,PC
+ 
+ 
+ ;==========================================================
+@@ -1425,28 +1443,43 @@
+                 PSHS B
+                 ASLB
+                 COMB
+-                STB $E600              ; port A low nibble = NOT scanline
+-                LDA $2400,X            ; PCG read: $E200 + (cell - $BE00)
+-                COMA                   ; undo the video inversion
+-                PULS B
+-                RTS
+-
+-; X = screen cell, B = row 0-7, A = pixels  ->  writes scanlines 2*row and 2*row+1
++                STB $E600
++                LDA #$03
++                STA $E602
++                LDA $2400,X
++                LDB #$07
++                STB $E602
++                COMA
++                PULS B,PC
++
+ PUTROW
+                 PSHS A,B
+-                COMA                   ; store inverted
++                COMA
+                 ASLB
+                 COMB
+                 STB $E600
++                PSHS A
++                LDA #$03
++                STA $E602
++                LDA ,S
+                 STA $2400,X
+                 DECB
+                 STB $E600
+                 STA $2400,X
+-                PULS A,B
+-                RTS
+-
+-; X = screen cell, Y = 8 rows  ->  writes all 16 scanlines of that cell's glyph
++                LDB #$07
++                STB $E602
++                PULS A
++                PULS A,B,PC
++
++; Rebuild one character immediately after a full frame. FIRQ masked only
++; for the bounded upload; PAGE restored before return. No stack writes
++; while PAGE is low in the loop.
+ PCGUPLOAD
++                JSR FRAMEWAIT
++                PSHS CC
++                ORCC #$50
++                LDA #$03
++                STA $E602
+                 CLRB
+ PU1             TFR B,A
+                 COMA
+@@ -1454,12 +1487,14 @@
+                 TFR B,A
+                 LSRA
+                 LDA A,Y
+-                COMA                   ; store inverted
++                COMA
+                 STA $2400,X
+                 INCB
+                 CMPB #16
+                 BNE PU1
+-                RTS
++                LDA #$07
++                STA $E602
++                PULS CC,PC
+ 
+ ; A = screen character, X = its screen cell, B = 0 shot from below / 1 from above
+ ; Returns B = 0 if the character is not a barrier (A and X untouched),
+@@ -1468,30 +1503,33 @@
+ ;               travels) is already open, so the shot passes through.
+ BARRHIT
+                 STB BH_DIR
+-                BSR BARRIDX
++                JSR BARRIDX
+                 CMPB #$FF
+                 BNE BH_YES
+                 CLRB
+                 RTS
+ 
+-BH_YES          LDB BH_DIR
++BH_YES          JSR FRAMEWAIT
++                PSHS CC
++                ORCC #$50
++                LDB BH_DIR
+                 BNE BH_DOWN
+                 LDB #7                 ; from below: lowest pixel in the lane first
+-BH_UP           BSR GETROW
++BH_UP           JSR GETROW
+                 BITA #$18
+                 BNE BH_FOUND
+                 DECB
+                 BPL BH_UP
+                 BRA BH_MISS
+ BH_DOWN         CLRB                   ; from above: highest pixel first
+-BH_DN1          BSR GETROW
++BH_DN1          JSR GETROW
+                 BITA #$18
+                 BNE BH_FOUND
+                 INCB
+                 CMPB #8
+                 BLO BH_DN1
+ BH_MISS         LDB #2
+-                RTS
++                PULS CC,PC
+ 
+ BH_FOUND        STB BH_ROW             ; impact row
+                 JSR RANDOM
+@@ -1520,7 +1558,7 @@
+                 DEC BH_CNT
+                 BNE BH_LP
+ BH_END          LDB #1
+-                RTS
++                PULS CC,PC
+ 
+ ; Draw all barriers (fresh glyphs) - called at the start of every wave
+ DRAWBARRIERS
+@@ -1609,7 +1647,11 @@
+                 BRA LPPUT
+ LPZERO          CLRA
+ LPPUT           COMA                   ; inverted video: white on black
++                LDB #$03
++                STB $E602
+                 STA $E200
++                LDB #$07
++                STB $E602
+                 INC TMPR
+                 LDA TMPR
+                 CMPA #16
+@@ -1625,11 +1667,37 @@
+                 RTS
+ 
+ 
++; Fresh completed monitor frame. A preserved. IRQ/FIRQ must be enabled
++; for TOCKS to advance. No display bypass and no invented interrupt vector.
++FRAMEWAIT
++                PSHS A
++                LDA MON_TICK
++FW1             CMPA MON_TICK
++                BEQ FW1
++                PULS A,PC
++
++; 2,2,2,3 frame cadence = 22.22 game ticks/sec at native 50Hz.
++; Account for work since previous deadline; late work waits for a fresh
++; boundary instead of immediately entering a PIA transaction near scan start.
+ DELAY
+-                LDY #FRAMEDELAY
+-WAIT            LEAY -1,Y
+-                BNE WAIT
+-                RTS
++                PSHS A,B
++                LDB #2
++                INC TICKPHASE
++                LDA TICKPHASE
++                CMPA #4
++                BLO DWAIT
++                CLR TICKPHASE
++                INCB
++DWAIT           JSR FRAMEWAIT
++                LDA MON_TICK
++                SUBA TICKBASE
++                PSHS B
++                CMPA ,S+
++                BLO DWAIT
++                LDA MON_TICK
++                STA TICKBASE
++                PULS A,B,PC
++
+ 
+ SHOWHI          LDX #SCREEN+14
+                 LDY #HITXT         ; falls into PRINT
+@@ -1735,4 +1803,4 @@
+                 FCB $3F,$38,$44,$04,$08,$10,$00,$10
+                 FCB 0
+ 
+-                END+                END

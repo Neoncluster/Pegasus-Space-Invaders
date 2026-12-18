@@ -1,0 +1,1002 @@
+[
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39986,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0xba91",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59990,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0xb3ec",
+      "0xba8d",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb3ec",
+      "0xba8d",
+      "0xba8d",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99990,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb3ec",
+      "0xba8d",
+      "0xba8d",
+      "0xba8a",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99988,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xb3ec",
+      "0xba8d",
+      "0xba8a",
+      "0xba8d",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xba8a",
+      "0xba8d",
+      "0xba8a",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39986,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0xba93",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59986,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0xb313",
+      "0xba8d",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb313",
+      "0xba8d",
+      "0xba8a",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99986,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb313",
+      "0xba8d",
+      "0xba8a",
+      "0xba8a",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xb313",
+      "0xba8d",
+      "0xba8d",
+      "0xba8d",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xba8d",
+      "0xba8d",
+      "0xba8d",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39990,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0xba97",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59984,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8a",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99988,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8a",
+      "0xba8a",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99986,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8d",
+      "0xba8d",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xba8d",
+      "0xba8a",
+      "0xba8d",
+      "0xba8a"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39986,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0xba99",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59986,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8d",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99986,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8d",
+      "0xba8d",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xb316",
+      "0xba8a",
+      "0xba8a",
+      "0xba8a",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0xba8a",
+      "0xba8a",
+      "0xba8a",
+      "0xba8d"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39986,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0x10e9",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59982,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0x138a",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x138a",
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99982,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x138a",
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99980,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x138a",
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2c",
+      "0x1a2c"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39986,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0x1a35",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59986,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0x12b1",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x12b1",
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99986,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x12b1",
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x12b1",
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON11_2569(1).bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x1a2c",
+      "0x1a2f",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39982,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0x1a37",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59984,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0x12b3",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x12b3",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99980,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x12b3",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2c"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99986,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x12b3",
+      "0x1a2f",
+      "0x1a2c",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON22_2569(1).bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 0,
+    "move": true,
+    "holes": false,
+    "frames": 2,
+    "elapsed_cycles": 39986,
+    "barrier_calls": 0,
+    "runtime_masks": [
+      119
+    ],
+    "interrupt_addresses": [
+      "0x1a42",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 1,
+    "move": true,
+    "holes": false,
+    "frames": 3,
+    "elapsed_cycles": 59986,
+    "barrier_calls": 1,
+    "runtime_masks": [
+      119,
+      764
+    ],
+    "interrupt_addresses": [
+      "0x12b6",
+      "0x1a2f",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 2,
+    "move": true,
+    "holes": false,
+    "frames": 4,
+    "elapsed_cycles": 79985,
+    "barrier_calls": 2,
+    "runtime_masks": [
+      119,
+      764,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x12b6",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2c"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 3,
+    "move": true,
+    "holes": false,
+    "frames": 5,
+    "elapsed_cycles": 99986,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      764,
+      755,
+      755
+    ],
+    "interrupt_addresses": [
+      "0x12b6",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2c",
+      "0x1a2f"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 3,
+    "move": true,
+    "holes": true,
+    "frames": 5,
+    "elapsed_cycles": 99984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x12b6",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2c"
+    ]
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "contacts": 3,
+    "move": false,
+    "holes": true,
+    "frames": 4,
+    "elapsed_cycles": 79984,
+    "barrier_calls": 3,
+    "runtime_masks": [
+      119,
+      542,
+      555,
+      555
+    ],
+    "interrupt_addresses": [
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2f",
+      "0x1a2c"
+    ]
+  }
+]

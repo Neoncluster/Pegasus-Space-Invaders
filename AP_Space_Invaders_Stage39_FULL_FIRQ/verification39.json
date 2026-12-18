@@ -1,0 +1,90 @@
+{
+  "RAM MON10_2569(1).bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499986,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 416,
+    "max_handler_model_cycles": 16656,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2964
+  },
+  "RAM MON11_2569(1).bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499990,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 416,
+    "max_handler_model_cycles": 16644,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2964
+  },
+  "RAM MON22_2569(1).bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499984,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 415,
+    "max_handler_model_cycles": 16634,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2964
+  },
+  "RAM MON23a_2569-2.bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499981,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 415,
+    "max_handler_model_cycles": 16624,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2977
+  },
+  "ROM MON10_2569(1).bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499986,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 416,
+    "max_handler_model_cycles": 16656,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2964
+  },
+  "ROM MON11_2569(1).bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499990,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 416,
+    "max_handler_model_cycles": 16644,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2964
+  },
+  "ROM MON22_2569(1).bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499984,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 416,
+    "max_handler_model_cycles": 16634,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2964
+  },
+  "ROM MON23a_2569-2.bin": {
+    "updates": 100,
+    "elapsed_model_cycles": 4499981,
+    "frames": 225,
+    "model_updates_per_s": 22.222,
+    "actual_rom_interrupts_executed": 415,
+    "max_handler_model_cycles": 16624,
+    "min_stack": "0xbd89",
+    "max_runtime_mask_cycles": 1024,
+    "pcg_accesses": 2977
+  }
+}

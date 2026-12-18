@@ -1,0 +1,731 @@
+                      ; Space Invaders for the Aamber Pegasus - stage 5
+                      ; A / S = move left / right      SPACE or M = fire
+                      ;
+                      ; Screen is 32 x 16 characters at $BE00-$BFFF
+                      ;   row 0      score and lives
+                      ;   rows 2-6   alien formation (3 rows x 8 aliens)
+                      ;   row 14     player (row 15 is left unused)
+                      
+B000                                  ORG $B000
+                      
+BE00                  SCREEN          EQU $BE00
+BFC0                  BOTTOMROW       EQU $BFC0          ; start of row 14 (the player's line)
+0057                  ENEMYCH         EQU $57            ; W
+007C                  BULLETCH        EQU $7C            ; |
+0021                  BOMBCH          EQU $21            ; !
+0041                  PLAYERCH        EQU $41            ; A
+                      
+                      ;==========================================================
+B000                  START
+B000 10FFB4B1                         STS SAVEDS         ; remember stack so restart is clean
+                      
+                                      ; Initialise system PIA
+B004 8600                             LDA #$00
+B006 B7E601                           STA $E601
+B009 B7E603                           STA $E603
+                      
+B00C 86FF                             LDA #$FF
+B00E B7E600                           STA $E600          ; Port A all outputs (keyboard rows)
+                      
+B011 860F                             LDA #$0F
+B013 B7E602                           STA $E602          ; Port B low 4 bits output, high 4 bits input
+                      
+B016 8604                             LDA #$04
+B018 B7E601                           STA $E601
+B01B B7E603                           STA $E603
+                      
+B01E 8600                             LDA #$00
+B020 B7E602                           STA $E602
+                      
+                                      ; Clear whole screen once
+B023 8EBE00                           LDX #SCREEN
+B026 8620                             LDA #$20
+B028 A780             CLEARALL        STA ,X+
+B02A 8CC000                           CMPX #$C000
+B02D 26F9                             BNE CLEARALL
+                      
+                      ;----- New game -----
+B02F                  INITGAME
+B02F 10FEB4B1                         LDS SAVEDS
+                      
+B033 8630                             LDA #$30
+B035 B7B4CA                           STA SCORE
+B038 B7B4CB                           STA SCORE+1
+B03B B7B4CC                           STA SCORE+2
+B03E B7B4CD                           STA SCORE+3
+                      
+B041 8603                             LDA #3
+B043 B7B4C4                           STA LIVES
+B046 7FB4C2                           CLR ESPEEDV        ; wave speed-up (0 on the first wave)
+                      
+B049 BDB08C                           JSR INITWAVE
+                      
+                      ;==========================================================
+                      ;----- Main loop -----
+B04C                  MAIN
+B04C BDB101                           JSR READKEYS
+                      
+B04F B6B4B4                           LDA KEYS
+B052 8501                             BITA #1
+B054 2703                             BEQ M1
+B056 BDB16C                           JSR MOVELEFT
+B059 B6B4B4           M1              LDA KEYS
+B05C 8502                             BITA #2
+B05E 2703                             BEQ M2
+B060 BDB183                           JSR MOVERIGHT
+B063 B6B4B4           M2              LDA KEYS
+B066 8504                             BITA #4
+B068 2703                             BEQ M3
+B06A BDB19C                           JSR FIREBULLET
+                      
+B06D 7AB4C1           M3              DEC ETIMER
+B070 2606                             BNE M4
+B072 BDB0EC                           JSR SETTIMER       ; fewer aliens = shorter delay
+B075 BDB250                           JSR ENEMYSTEP
+                      
+B078 BDB1BF           M4              JSR UPDATEBULLET
+B07B BDB349                           JSR UPDATEBOMB
+                      
+B07E B6B4C3                           LDA ENEMYCOUNT
+B081 2603                             BNE M5
+B083 BDB0DD                           JSR NEXTWAVE       ; all aliens dead
+                      
+B086 BDB49F           M5              JSR DELAY
+B089 16FFC0                           LBRA MAIN
+                      
+                      ;==========================================================
+                      ;----- Set up a wave (also used for the first one) -----
+B08C                  INITWAVE
+                                      ; clear rows 1-15
+B08C 8EBE20                           LDX #SCREEN+32
+B08F 8620                             LDA #$20
+B091 A780             CLRLOOP         STA ,X+
+B093 8CC000                           CMPX #$C000
+B096 26F9                             BNE CLRLOOP
+                      
+                                      ; all 24 aliens alive
+B098 8EB4CE                           LDX #ALIVE
+B09B 8601                             LDA #1
+B09D C618                             LDB #24
+B09F A780             SETALIVE        STA ,X+
+B0A1 5A                               DECB
+B0A2 26FB                             BNE SETALIVE
+                      
+B0A4 8618                             LDA #24
+B0A6 B7B4C3                           STA ENEMYCOUNT
+B0A9 7FB4BF                           CLR ELEFT
+B0AC 8602                             LDA #2
+B0AE B7B4BE                           STA ETOP
+B0B1 8601                             LDA #1
+B0B3 B7B4C0                           STA EDIR
+B0B6 BDB0EC                           JSR SETTIMER
+                      
+B0B9 7FB4B6                           CLR BULLET_ACTIVE
+B0BC 7FB4B9                           CLR BOMB_ACTIVE
+B0BF 861E                             LDA #30
+B0C1 B7B4BC                           STA BOMBTIMER
+B0C4 8603                             LDA #3
+B0C6 B7B4BD                           STA BOMBDIV
+                      
+B0C9 860F                             LDA #15
+B0CB B7B4B3                           STA PCOL
+B0CE BDB160                           JSR DRAWPLAYER
+                      
+B0D1 BDB420                           JSR SHOWSCORE
+B0D4 BDB438                           JSR SHOWLIVES
+                      
+B0D7 8657                             LDA #ENEMYCH
+B0D9 BDB303                           JSR DRAWE
+B0DC 39                               RTS
+                      
+                      ;----- Next wave: faster aliens -----
+B0DD                  NEXTWAVE
+B0DD B6B4C2                           LDA ESPEEDV
+B0E0 8104                             CMPA #4
+B0E2 2401                             BHS NW1            ; speed-up is capped at 4
+B0E4 4C                               INCA
+B0E5 B7B4C2           NW1             STA ESPEEDV
+B0E8 BDB08C                           JSR INITWAVE
+B0EB 39                               RTS
+                      
+                      ;----- Frames until the next alien step -----
+                      ; delay = ENEMYCOUNT/2 + 1 - ESPEEDV   (never less than 1)
+                      ;   24 aliens -> 13 frames ... 1 alien -> 1 frame (every frame)
+B0EC                  SETTIMER
+B0EC B6B4C3                           LDA ENEMYCOUNT
+B0EF 44                               LSRA
+B0F0 4C                               INCA
+B0F1 B1B4C2                           CMPA ESPEEDV
+B0F4 2204                             BHI ST1
+B0F6 8601                             LDA #1
+B0F8 2003                             BRA ST2
+B0FA B0B4C2           ST1             SUBA ESPEEDV
+B0FD B7B4C1           ST2             STA ETIMER
+B100 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Read keys: KEYS bit0 = left, bit1 = right, bit2 = fire -----
+B101                  READKEYS
+B101 5F                               CLRB
+                      
+B102 86BF                             LDA #$BF           ; A
+B104 B7E600                           STA $E600
+B107 8608                             LDA #$08
+B109 B7E602                           STA $E602
+B10C B6E602                           LDA $E602
+B10F 8420                             ANDA #$20
+B111 2602                             BNE RK1
+B113 CA01                             ORB #1
+B115                  RK1
+B115 867F                             LDA #$7F           ; S
+B117 B7E600                           STA $E600
+B11A 8608                             LDA #$08
+B11C B7E602                           STA $E602
+B11F B6E602                           LDA $E602
+B122 8420                             ANDA #$20
+B124 2602                             BNE RK2
+B126 CA02                             ORB #2
+B128                  RK2
+B128 86BF                             LDA #$BF           ; SPACE
+B12A B7E600                           STA $E600
+B12D 8600                             LDA #$00
+B12F B7E602                           STA $E602
+B132 B6E602                           LDA $E602
+B135 8410                             ANDA #$10
+B137 2602                             BNE RK3
+B139 CA04                             ORB #4
+B13B                  RK3
+B13B 86DF                             LDA #$DF           ; M
+B13D B7E600                           STA $E600
+B140 8600                             LDA #$00
+B142 B7E602                           STA $E602
+B145 B6E602                           LDA $E602
+B148 8420                             ANDA #$20
+B14A 2602                             BNE RK4
+B14C CA04                             ORB #4
+B14E                  RK4
+B14E F7B4B4                           STB KEYS
+B151 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Screen address: A = row, B = column  ->  X = address -----
+B152                  SCRADDR
+B152 3404                             PSHS B
+B154 C620                             LDB #32
+B156 3D                               MUL                ; D = row * 32
+B157 C3BE00                           ADDD #SCREEN
+B15A 1F01                             TFR D,X
+B15C 3504                             PULS B
+B15E 3A                               ABX                ; add column
+B15F 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Player -----
+B160                  DRAWPLAYER
+B160 8EBFC0                           LDX #BOTTOMROW
+B163 F6B4B3                           LDB PCOL
+B166 3A                               ABX
+B167 8641                             LDA #PLAYERCH
+B169 A784                             STA ,X
+B16B 39                               RTS
+                      
+B16C                  MOVELEFT
+B16C B6B4B3                           LDA PCOL
+B16F 2711                             BEQ MLDONE
+B171 8EBFC0                           LDX #BOTTOMROW
+B174 F6B4B3                           LDB PCOL
+B177 3A                               ABX
+B178 8620                             LDA #$20
+B17A A784                             STA ,X
+B17C 7AB4B3                           DEC PCOL
+B17F BDB160                           JSR DRAWPLAYER
+B182 39               MLDONE          RTS
+                      
+B183                  MOVERIGHT
+B183 B6B4B3                           LDA PCOL
+B186 811F                             CMPA #31
+B188 2711                             BEQ MRDONE
+B18A 8EBFC0                           LDX #BOTTOMROW
+B18D F6B4B3                           LDB PCOL
+B190 3A                               ABX
+B191 8620                             LDA #$20
+B193 A784                             STA ,X
+B195 7CB4B3                           INC PCOL
+B198 BDB160                           JSR DRAWPLAYER
+B19B 39               MRDONE          RTS
+                      
+                      ;==========================================================
+                      ;----- Player bullet -----
+B19C                  FIREBULLET
+B19C B6B4B6                           LDA BULLET_ACTIVE
+B19F 261D                             BNE FBDONE
+                      
+B1A1 860D                             LDA #13            ; one line above the ship (ship is on row 14)
+B1A3 B7B4B7                           STA BROW
+B1A6 B6B4B3                           LDA PCOL
+B1A9 B7B4B8                           STA BCOL
+B1AC 8601                             LDA #1
+B1AE B7B4B6                           STA BULLET_ACTIVE
+                      
+B1B1 B6B4B7                           LDA BROW
+B1B4 F6B4B8                           LDB BCOL
+B1B7 BDB152                           JSR SCRADDR
+B1BA 867C                             LDA #BULLETCH
+B1BC A784                             STA ,X
+B1BE 39               FBDONE          RTS
+                      
+B1BF                  UPDATEBULLET
+B1BF B6B4B6                           LDA BULLET_ACTIVE
+B1C2 2730                             BEQ UBDONE
+                      
+B1C4 B6B4B7                           LDA BROW
+B1C7 F6B4B8                           LDB BCOL
+B1CA BDB152                           JSR SCRADDR
+B1CD A684                             LDA ,X
+B1CF 8157                             CMPA #ENEMYCH
+B1D1 2726                             BEQ UBHIT          ; an alien moved onto the bullet
+B1D3 817C                             CMPA #BULLETCH
+B1D5 2604                             BNE UBMOVE
+B1D7 8620                             LDA #$20
+B1D9 A784                             STA ,X             ; erase old position
+                      
+B1DB B6B4B7           UBMOVE          LDA BROW
+B1DE 4A                               DECA
+B1DF 2714                             BEQ UBREMOVE       ; reached the score row
+B1E1 B7B4B7                           STA BROW
+B1E4 F6B4B8                           LDB BCOL
+B1E7 BDB152                           JSR SCRADDR
+B1EA A684                             LDA ,X
+B1EC 8157                             CMPA #ENEMYCH
+B1EE 2709                             BEQ UBHIT          ; bullet moved into an alien
+B1F0 867C                             LDA #BULLETCH
+B1F2 A784                             STA ,X             ; draw new position
+B1F4 39               UBDONE          RTS
+                      
+B1F5 7FB4B6           UBREMOVE        CLR BULLET_ACTIVE
+B1F8 39                               RTS
+                      
+B1F9 BDB1FD           UBHIT           JSR KILLENEMY
+B1FC 39                               RTS
+                      
+                      ;----- Work out which alien is at (BROW,BCOL) and kill it -----
+B1FD                  KILLENEMY
+B1FD B6B4B7                           LDA BROW
+B200 B0B4BE                           SUBA ETOP
+B203 2B4A                             BMI KMISS
+B205 8501                             BITA #1
+B207 2646                             BNE KMISS
+B209 44                               LSRA
+B20A 8103                             CMPA #3
+B20C 2441                             BHS KMISS
+B20E B7B4C7                           STA TMPR
+                      
+B211 B6B4B8                           LDA BCOL
+B214 B0B4BF                           SUBA ELEFT
+B217 2B36                             BMI KMISS
+B219 8501                             BITA #1
+B21B 2632                             BNE KMISS
+B21D 44                               LSRA
+B21E 8108                             CMPA #8
+B220 242D                             BHS KMISS
+B222 B7B4C8                           STA TMPC
+                      
+B225 B6B4C7                           LDA TMPR
+B228 48                               ASLA
+B229 48                               ASLA
+B22A 48                               ASLA
+B22B BBB4C8                           ADDA TMPC          ; index = row * 8 + column
+B22E 8EB4CE                           LDX #ALIVE
+B231 3086                             LEAX A,X
+B233 6D84                             TST ,X
+B235 2718                             BEQ KMISS
+B237 6F84                             CLR ,X             ; alien dead
+                      
+B239 7AB4C3                           DEC ENEMYCOUNT
+B23C 7FB4B6                           CLR BULLET_ACTIVE
+                      
+B23F B6B4B7                           LDA BROW
+B242 F6B4B8                           LDB BCOL
+B245 BDB152                           JSR SCRADDR
+B248 8620                             LDA #$20
+B24A A784                             STA ,X             ; erase it from the screen
+                      
+B24C BDB406                           JSR ADDSCORE
+B24F 39               KMISS           RTS
+                      
+                      ;==========================================================
+                      ;----- Alien formation -----
+                      ; Move the whole block one step, dropping a line at the edges
+B250                  ENEMYSTEP
+B250 8620                             LDA #$20
+B252 BDB303                           JSR DRAWE          ; erase formation
+                      
+B255 BDB2BF                           JSR FINDCOLS       ; leftmost / rightmost living column
+                      
+B258 B6B4C0                           LDA EDIR
+B25B 2B0D                             BMI ESLEFT
+                      
+B25D B6B4C6                           LDA MAXC           ; moving right: has the rightmost alien
+B260 48                               ASLA               ; reached screen column 31?
+B261 BBB4BF                           ADDA ELEFT
+B264 811F                             CMPA #31
+B266 2416                             BHS ESEDGE
+B268 2009                             BRA ESMOVE
+                      
+B26A B6B4C5           ESLEFT          LDA MINC           ; moving left: has the leftmost alien
+B26D 48                               ASLA               ; reached screen column 0?
+B26E BBB4BF                           ADDA ELEFT
+B271 270B                             BEQ ESEDGE
+                      
+B273 B6B4BF           ESMOVE          LDA ELEFT
+B276 BBB4C0                           ADDA EDIR
+B279 B7B4BF                           STA ELEFT          ; (ELEFT is signed - it can go negative
+B27C 200A                             BRA ESDRAW         ;  once the left-hand columns are dead)
+                      
+B27E 7CB4BE           ESEDGE          INC ETOP           ; drop one line
+B281 B6B4C0                           LDA EDIR
+B284 40                               NEGA
+B285 B7B4C0                           STA EDIR           ; reverse direction
+                      
+B288 8657             ESDRAW          LDA #ENEMYCH
+B28A BDB303                           JSR DRAWE
+B28D BDB160                           JSR DRAWPLAYER     ; aliens may pass over the ship's line
+                      
+                                      ; find the lowest row that still has a living alien
+B290 8602                             LDA #2
+B292 B7B4C7                           STA TMPR
+B295 B6B4C7           LR1             LDA TMPR
+B298 48                               ASLA
+B299 48                               ASLA
+B29A 48                               ASLA
+B29B 8EB4CE                           LDX #ALIVE
+B29E 3086                             LEAX A,X
+B2A0 C608                             LDB #8
+B2A2 6D80             LR2             TST ,X+
+B2A4 260A                             BNE LRFOUND
+B2A6 5A                               DECB
+B2A7 26F9                             BNE LR2
+B2A9 7AB4C7                           DEC TMPR
+B2AC 2AE7                             BPL LR1
+B2AE 200E                             BRA ESDONE         ; none left alive
+                      
+B2B0 B6B4C7           LRFOUND         LDA TMPR
+B2B3 48                               ASLA
+B2B4 BBB4BE                           ADDA ETOP          ; screen line of the lowest living alien
+B2B7 810F                             CMPA #15           ; line 15 = the bottom line of the screen
+B2B9 2503                             BLO ESDONE
+B2BB 7EB44A                           JMP GAMEOVER
+B2BE 39               ESDONE          RTS
+                      
+                      ;----- Find leftmost (MINC) and rightmost (MAXC) column with a living alien -----
+B2BF                  FINDCOLS
+B2BF 8608                             LDA #8
+B2C1 B7B4C5                           STA MINC           ; 8 = none found yet
+B2C4 7FB4C6                           CLR MAXC
+B2C7 7FB4C8                           CLR TMPC
+B2CA 8EB4CE           FC1             LDX #ALIVE
+B2CD F6B4C8                           LDB TMPC
+B2D0 3A                               ABX
+B2D1 6D84                             TST ,X
+B2D3 2609                             BNE FCALIVE
+B2D5 6D08                             TST 8,X
+B2D7 2605                             BNE FCALIVE
+B2D9 6D8810                           TST 16,X
+B2DC 2710                             BEQ FCNEXT
+B2DE B6B4C8           FCALIVE         LDA TMPC
+B2E1 B7B4C6                           STA MAXC
+B2E4 F6B4C5                           LDB MINC
+B2E7 C108                             CMPB #8
+B2E9 2603                             BNE FCNEXT
+B2EB B7B4C5                           STA MINC
+B2EE 7CB4C8           FCNEXT          INC TMPC
+B2F1 B6B4C8                           LDA TMPC
+B2F4 8108                             CMPA #8
+B2F6 26D2                             BNE FC1
+B2F8 B6B4C5                           LDA MINC
+B2FB 8108                             CMPA #8
+B2FD 2603                             BNE FCEND
+B2FF 7FB4C5                           CLR MINC           ; nothing alive: treat as column 0
+B302 39               FCEND           RTS
+                      
+                      ;----- Draw living aliens using character A ($20 erases them) -----
+B303                  DRAWE
+B303 B7B4C9                           STA TMPCH
+B306 7FB4C7                           CLR TMPR
+B309 7FB4C8           DRROW           CLR TMPC
+B30C B6B4C7           DRCOL           LDA TMPR
+B30F 48                               ASLA
+B310 48                               ASLA
+B311 48                               ASLA
+B312 BBB4C8                           ADDA TMPC
+B315 8EB4CE                           LDX #ALIVE
+B318 3086                             LEAX A,X
+B31A 6D84                             TST ,X
+B31C 2716                             BEQ DRNEXT         ; dead aliens are never drawn or erased
+B31E B6B4C7                           LDA TMPR
+B321 48                               ASLA
+B322 BBB4BE                           ADDA ETOP          ; screen row = ETOP + 2 * r
+B325 F6B4C8                           LDB TMPC
+B328 58                               ASLB
+B329 FBB4BF                           ADDB ELEFT         ; screen col = ELEFT + 2 * c
+B32C BDB152                           JSR SCRADDR
+B32F B6B4C9                           LDA TMPCH
+B332 A784                             STA ,X
+B334 7CB4C8           DRNEXT          INC TMPC
+B337 B6B4C8                           LDA TMPC
+B33A 8108                             CMPA #8
+B33C 26CE                             BNE DRCOL
+B33E 7CB4C7                           INC TMPR
+B341 B6B4C7                           LDA TMPR
+B344 8103                             CMPA #3
+B346 26C1                             BNE DRROW
+B348 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Alien bombs -----
+B349                  UPDATEBOMB
+B349 B6B4B9                           LDA BOMB_ACTIVE
+B34C 1026004C                         LBNE UBMOVEB
+                      
+                                      ; no bomb in flight: count down to dropping one
+B350 7AB4BC                           DEC BOMBTIMER
+B353 1026007C                         LBNE UBBX
+B357 8619                             LDA #25
+B359 B7B4BC                           STA BOMBTIMER
+                      
+B35C BDB3F5                           JSR RANDOM
+B35F 8407                             ANDA #7
+B361 B7B4C8                           STA TMPC           ; random column 0-7
+                      
+B364 8602                             LDA #2
+B366 B7B4C7                           STA TMPR           ; look from the bottom row up
+B369 B6B4C7           FINDB           LDA TMPR
+B36C 48                               ASLA
+B36D 48                               ASLA
+B36E 48                               ASLA
+B36F BBB4C8                           ADDA TMPC
+B372 8EB4CE                           LDX #ALIVE
+B375 3086                             LEAX A,X
+B377 6D84                             TST ,X
+B379 2606                             BNE FOUNDB
+B37B 7AB4C7                           DEC TMPR
+B37E 2AE9                             BPL FINDB
+B380 39                               RTS                ; column empty - try again later
+                      
+B381 B6B4C7           FOUNDB          LDA TMPR
+B384 48                               ASLA
+B385 BBB4BE                           ADDA ETOP
+B388 4C                               INCA               ; one line below that alien
+B389 B7B4BA                           STA BOMBROW
+B38C B6B4C8                           LDA TMPC
+B38F 48                               ASLA
+B390 BBB4BF                           ADDA ELEFT
+B393 B7B4BB                           STA BOMBCOL
+B396 8601                             LDA #1
+B398 B7B4B9                           STA BOMB_ACTIVE
+B39B 39                               RTS
+                      
+B39C                  UBMOVEB
+B39C 7AB4BD                           DEC BOMBDIV        ; bombs fall slower than bullets
+B39F 2632                             BNE UBBX
+B3A1 8603                             LDA #3
+B3A3 B7B4BD                           STA BOMBDIV
+                      
+B3A6 B6B4BA                           LDA BOMBROW
+B3A9 F6B4BB                           LDB BOMBCOL
+B3AC BDB152                           JSR SCRADDR
+B3AF A684                             LDA ,X
+B3B1 8121                             CMPA #BOMBCH
+B3B3 2604                             BNE UBB1
+B3B5 8620                             LDA #$20
+B3B7 A784                             STA ,X             ; erase old position
+B3B9 7CB4BA           UBB1            INC BOMBROW
+B3BC B6B4BA                           LDA BOMBROW
+B3BF 810E                             CMPA #14
+B3C1 2411                             BHS BOMBPLAYER     ; reached the player's row (14)
+B3C3 F6B4BB                           LDB BOMBCOL
+B3C6 BDB152                           JSR SCRADDR
+B3C9 A684                             LDA ,X
+B3CB 8120                             CMPA #$20
+B3CD 2604                             BNE UBBX           ; cell busy - do not draw this step
+B3CF 8621                             LDA #BOMBCH
+B3D1 A784                             STA ,X
+B3D3 39               UBBX            RTS
+                      
+B3D4                  BOMBPLAYER
+B3D4 7FB4B9                           CLR BOMB_ACTIVE
+B3D7 B6B4BB                           LDA BOMBCOL
+B3DA B1B4B3                           CMPA PCOL
+B3DD 26F4                             BNE UBBX           ; missed
+                                      ; fall through: player is hit
+                      
+                      ;----- Player hit by a bomb -----
+B3DF                  PLAYERHIT
+B3DF 7AB4C4                           DEC LIVES
+B3E2 BDB438                           JSR SHOWLIVES
+B3E5 B6B4C4                           LDA LIVES
+B3E8 1027005E                         LBEQ GAMEOVER
+B3EC C60A                             LDB #10            ; short pause
+B3EE BDB49F           PH1             JSR DELAY
+B3F1 5A                               DECB
+B3F2 26FA                             BNE PH1
+B3F4 39                               RTS
+                      
+                      ;----- Simple pseudo-random number: returns A -----
+B3F5                  RANDOM
+B3F5 B6B4B5                           LDA RND
+B3F8 C689                             LDB #137
+B3FA 3D                               MUL
+B3FB CB11                             ADDB #17
+B3FD F7B4B5                           STB RND
+B400 1F98                             TFR B,A
+B402 44                               LSRA
+B403 44                               LSRA
+B404 44                               LSRA               ; use the better (upper) bits
+B405 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Score and lives -----
+B406                  ADDSCORE
+B406 8EB4CC                           LDX #SCORE+2       ; each alien is worth 10 points
+B409 6C84             ASLOOP          INC ,X
+B40B A684                             LDA ,X
+B40D 813A                             CMPA #$3A
+B40F 260B                             BNE ASDONE
+B411 8630                             LDA #$30
+B413 A784                             STA ,X
+B415 301F                             LEAX -1,X
+B417 8CB4CA                           CMPX #SCORE
+B41A 24ED                             BHS ASLOOP
+B41C BDB420           ASDONE          JSR SHOWSCORE
+B41F 39                               RTS
+                      
+B420                  SHOWSCORE
+B420 8EBE00                           LDX #SCREEN
+B423 108EB4E6                         LDY #SCORETXT
+B427 BDB4A8                           JSR PRINT
+B42A 108EB4CA                         LDY #SCORE
+B42E C604                             LDB #4
+B430 A6A0             SS1             LDA ,Y+
+B432 A780                             STA ,X+
+B434 5A                               DECB
+B435 26F9                             BNE SS1
+B437 39                               RTS
+                      
+B438                  SHOWLIVES
+B438 8EBE18                           LDX #SCREEN+24
+B43B 108EB4ED                         LDY #LIVESTXT
+B43F BDB4A8                           JSR PRINT
+B442 B6B4C4                           LDA LIVES
+B445 8B30                             ADDA #$30
+B447 A784                             STA ,X
+B449 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Game over: PLAY AGAIN? Y = new game, N = back to the monitor -----
+B44A                  GAMEOVER
+B44A 8EBECB                           LDX #SCREEN+6*32+11
+B44D 108EB4F4                         LDY #GOTEXT
+B451 BDB4A8                           JSR PRINT
+B454 8EBF07                           LDX #SCREEN+8*32+7
+B457 108EB4FE                         LDY #PLAYTEXT
+B45B BDB4A8                           JSR PRINT
+                      
+B45E BDB474           GO2             JSR READYN
+B461 B6B4B4                           LDA KEYS
+B464 8501                             BITA #1
+B466 2609                             BNE GOYES
+B468 8502                             BITA #2
+B46A 27F2                             BEQ GO2
+B46C BEFFFE                           LDX $FFFE          ; N: jump through the reset vector
+B46F 6E84                             JMP ,X
+B471 7EB02F           GOYES           JMP INITGAME
+                      
+                      ;----- Read Y and N: KEYS bit0 = Y, bit1 = N -----
+B474                  READYN
+B474 5F                               CLRB
+                      
+B475 86F7                             LDA #$F7           ; Y (row 3, ASC = 0)
+B477 B7E600                           STA $E600
+B47A 8600                             LDA #$00
+B47C B7E602                           STA $E602
+B47F B6E602                           LDA $E602
+B482 8480                             ANDA #$80
+B484 2602                             BNE RY1
+B486 CA01                             ORB #1
+B488                  RY1
+B488 86DF                             LDA #$DF           ; N (row 5, ASC = 0)
+B48A B7E600                           STA $E600
+B48D 8600                             LDA #$00
+B48F B7E602                           STA $E602
+B492 B6E602                           LDA $E602
+B495 8480                             ANDA #$80
+B497 2602                             BNE RY2
+B499 CA02                             ORB #2
+B49B                  RY2
+B49B F7B4B4                           STB KEYS
+B49E 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Delay (one frame) -----
+B49F                  DELAY
+B49F 108E2000                         LDY #$2000
+B4A3 313F             WAIT            LEAY -1,Y
+B4A5 26FC                             BNE WAIT
+B4A7 39                               RTS
+                      
+                      ;----- Print routine -----
+B4A8 A6A0             PRINT           LDA ,Y+
+B4AA 2704                             BEQ PRINTDONE
+B4AC A780                             STA ,X+
+B4AE 20F8                             BRA PRINT
+B4B0                  PRINTDONE
+B4B0 39                               RTS
+                      
+                      ;==========================================================
+                      ;----- Variables -----
+B4B1 0000             SAVEDS          FDB 0
+B4B3 0F               PCOL            FCB 15
+B4B4 00               KEYS            FCB 0
+B4B5 4D               RND             FCB 77
+                      
+B4B6 00               BULLET_ACTIVE   FCB 0
+B4B7 00               BROW            FCB 0
+B4B8 00               BCOL            FCB 0
+                      
+B4B9 00               BOMB_ACTIVE     FCB 0
+B4BA 00               BOMBROW         FCB 0
+B4BB 00               BOMBCOL         FCB 0
+B4BC 1E               BOMBTIMER       FCB 30
+B4BD 03               BOMBDIV         FCB 3
+                      
+B4BE 02               ETOP            FCB 2
+B4BF 00               ELEFT           FCB 0
+B4C0 01               EDIR            FCB 1
+B4C1 0A               ETIMER          FCB 10
+B4C2 00               ESPEEDV         FCB 0
+B4C3 18               ENEMYCOUNT      FCB 24
+B4C4 03               LIVES           FCB 3
+                      
+B4C5 00               MINC            FCB 0
+B4C6 00               MAXC            FCB 0
+B4C7 00               TMPR            FCB 0
+B4C8 00               TMPC            FCB 0
+B4C9 00               TMPCH           FCB 0
+                      
+B4CA 30303030         SCORE           FCC "0000"
+B4CE                  ALIVE           RMB 24
+                      
+B4E6 53434F524520     SCORETXT        FCC "SCORE "
+B4EC 00                               FCB 0
+B4ED 4C4956455320     LIVESTXT        FCC "LIVES "
+B4F3 00                               FCB 0
+B4F4 47414D45204F5645 GOTEXT          FCC "GAME OVER"
+     52
+B4FD 00                               FCB 0
+B4FE 504C415920414741 PLAYTEXT        FCC "PLAY AGAIN? (Y/N)"
+     494E3F2028592F4E
+     29
+B50F 00                               FCB 0
+                      
+B510                                  END START

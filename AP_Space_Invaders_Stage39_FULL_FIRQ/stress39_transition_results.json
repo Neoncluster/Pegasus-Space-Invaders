@@ -1,0 +1,114 @@
+[
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "ship_hit",
+    "minimum_margin": 2565,
+    "frames": 29
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "game_over_yes",
+    "minimum_margin": 2565,
+    "frames": 216
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "new_wave",
+    "minimum_margin": 2565,
+    "frames": 28
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "same_cell",
+    "minimum_margin": 1488,
+    "frames": 2
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "ship_hit",
+    "minimum_margin": 2593,
+    "frames": 29
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "game_over_yes",
+    "minimum_margin": 2593,
+    "frames": 216
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "new_wave",
+    "minimum_margin": 2593,
+    "frames": 28
+  },
+  {
+    "build": "RAM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "same_cell",
+    "minimum_margin": 1516,
+    "frames": 2
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "ship_hit",
+    "minimum_margin": 2564,
+    "frames": 29
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "game_over_yes",
+    "minimum_margin": 2564,
+    "frames": 216
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "new_wave",
+    "minimum_margin": 2564,
+    "frames": 28
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON10_2569(1).bin",
+    "case": "same_cell",
+    "minimum_margin": 1487,
+    "frames": 2
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "ship_hit",
+    "minimum_margin": 2592,
+    "frames": 29
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "game_over_yes",
+    "minimum_margin": 2592,
+    "frames": 216
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "new_wave",
+    "minimum_margin": 2592,
+    "frames": 28
+  },
+  {
+    "build": "ROM",
+    "monitor": "MON23a_2569-2.bin",
+    "case": "same_cell",
+    "minimum_margin": 1515,
+    "frames": 2
+  }
+]

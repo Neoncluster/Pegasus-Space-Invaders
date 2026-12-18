@@ -1,0 +1,27 @@
+B000                          ORG $B000
+                      
+B000 8EBE00           START   LDX #$BE00
+                      
+                      ; Clear screen
+B003 8620             CLS     LDA #$20
+B005 A780             CLEAR   STA ,X+
+B007 8CC000                   CMPX #$C000
+B00A 26F9                     BNE CLEAR
+                      
+                      ; Print message
+B00C 8EBE00                   LDX #$BE00
+B00F 108EB01D                 LDY #MESSAGE
+                      
+B013 A6A0             NEXT    LDA ,Y+
+B015 2704                     BEQ DONE
+B017 A780                     STA ,X+
+B019 20F8                     BRA NEXT
+                      
+B01B 20FE             DONE    BRA DONE
+                      
+B01D 535041434520494E MESSAGE FCC "SPACE INVADERS - PEGASUS"
+     564144455253202D
+     2050454741535553
+B035 00                       FCB 0
+                      
+B036                          END START

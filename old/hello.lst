@@ -1,0 +1,24 @@
+B000                          ORG $B000
+                      
+B000 8EBE00           START   LDX #$BE00
+B003 8620                     LDA #$20
+                      
+B005 A780             CLEAR   STA ,X+
+B007 8CC000                   CMPX #$C000
+B00A 26F9                     BNE CLEAR
+                      
+B00C 8EBE00                   LDX #$BE00
+B00F 318C0A                   LEAY MESSAGE,PCR
+                      
+B012 A6A0             PRINT   LDA ,Y+
+B014 2704                     BEQ DONE
+B016 A780                     STA ,X+
+B018 20F8                     BRA PRINT
+                      
+B01A 20FE             DONE    BRA DONE
+                      
+B01C 48454C4C4F204652 MESSAGE FCC "HELLO FROM 6809"
+     4F4D2036383039
+B02B 00                       FCB 0
+                      
+B02C                          END START
