@@ -25,11 +25,11 @@ The game runs on an unexpanded 4 KB Pegasus. Choose one of these versions.
 
 1. Press **M** at the software menu to enter the monitor.
 2. Type `L`, press **Return** and play the WAV from the beginning. It lasts about 40 seconds.
-3. When the monitor displays `INVADERS LOADED` and `B000-BD4C`, type `GB000` and press **Return**.
+3. When the monitor displays `INVADERS LOADED` and `B000-BD4C`, type `GB000` and press **'.'** (or **Return** in MON 3.0a).
 
 **RAM** · [Binary](RAM/AP_InvaderII_v50_b000h.bin) · [Assembly source](RAM/AP_InvaderII_v50_b000h.asm)
 
-Load the 3,405-byte binary at `$B000`. Type `GB000` at the monitor prompt and press **Return**.
+Load the 3,405-byte binary at `$B000`. Type `GB000` at the monitor prompt and press **'.'** (or **Return** in MON 3.0a).
 
 **ROM** · [4 KB image](ROM/AP_InvaderII_v50_1000h.bin) · [Assembly source](ROM/AP_InvaderII_v50_1000h.asm)
 
